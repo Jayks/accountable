@@ -1,0 +1,20 @@
+.header { background: var(--panel); border-radius: var(--radius-panel); padding: 24px; margin-bottom: 20px; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.title { margin-right: 4px; overflow-wrap: anywhere; }
+.actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.facts { display: flex; gap: 8px 40px; flex-wrap: wrap; margin-top: 16px; }
+.fact { display: grid; gap: 2px; min-width: 0; }
+.factLabel { font-size: 12px; color: var(--ink-muted); font-weight: 500; }
+.factValue { font-weight: 500; overflow-wrap: anywhere; }
+.columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; }
+.stack { display: grid; gap: 20px; }
+.panelHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.itemMain { min-width: 0; display: grid; }
+.itemMain a { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itemSub { font-size: 12px; color: var(--ink-muted); }
+.itemEnd { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.detailRow { display: grid; grid-template-columns: 110px 1fr; gap: 8px; padding: 6px 0; }
+.stageSelect { width: auto; height: 32px; }

@@ -62,3 +62,9 @@ export const idField = () =>
     .union([z.string(), z.number()])
     .refine((v) => v !== "" && v !== null && v !== undefined, REQUIRED)
     .transform((v) => Number(v));
+
+/** An optional link: "" means none. */
+export const idOrBlank = () =>
+  z
+    .union([z.string(), z.number(), z.null()])
+    .transform((v) => (v === "" || v === null ? null : Number(v)));

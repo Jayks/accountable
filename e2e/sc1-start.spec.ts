@@ -7,7 +7,7 @@ test("the app opens on the dashboard with the top bar", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Accountable home" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Sections" });
   await expect(nav.getByRole("link")).toHaveText([...SECTIONS]);
-  await expect(page.getByRole("textbox", { name: /Search organizations, contacts and deals/ })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: /Search organizations, contacts and deals/ })).toBeVisible();
   await expectActiveTab(page, "Dashboard");
 });
 

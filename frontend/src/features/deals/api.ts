@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api, refetchAfterChange } from "../../shared/api";
-import type { StageKey } from "./stages";
+import { stageLabel, type StageKey } from "./stages";
 
 export type Deal = {
   id: number;
@@ -40,3 +40,14 @@ export function useSaveDeal() {
 export type MoveBody = { stage: StageKey; index: number; lost_reason?: string };
 
 export const moveDeal = (id: number, body: MoveBody) => api<Deal>(`/deals/${id}/move`, { method: "POST", body });
+
+export function useMoveDeal() {
+  return useMutation({
+    mutationFn: ({ id, ...body }: MoveBody & { id: number }) => moveDeal(id, body),
+    onSuccess: async (deal) => {
+      toast.success(`Deal moved to ${stageLabel(deal.stage)}`);
+      await refetchAfterChange();
+    },
+    onError: () => toast.error("Couldn't move the deal. Try again."),
+  });
+}

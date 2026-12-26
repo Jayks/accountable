@@ -38,7 +38,7 @@ test.describe("organizations", () => {
     await expect(page.getByText(`${before + 1} organizations`)).toBeVisible();
 
     // find by search, and the state survives a reload
-    await page.getByRole("searchbox", { name: "Search organizations" }).fill("ZENITH");
+    await page.getByRole("searchbox", { name: "Search organizations", exact: true }).fill("ZENITH");
     await expect(page.getByText(`1 of ${before + 1} organizations`)).toBeVisible();
     await page.reload();
     await expect(page).toHaveURL(/q=ZENITH/);
@@ -52,13 +52,13 @@ test.describe("organizations", () => {
     await dialog(page).getByRole("button", { name: "Save" }).click();
     await expectToast(page, "Organization saved");
     await page.reload();
-    await page.getByRole("searchbox", { name: "Search organizations" }).fill("renamed");
+    await page.getByRole("searchbox", { name: "Search organizations", exact: true }).fill("renamed");
     await expect(tableRow(page, "Zenith Renamed")).toBeVisible();
 
     // no results
-    await page.getByRole("searchbox", { name: "Search organizations" }).fill("qqqqqq");
+    await page.getByRole("searchbox", { name: "Search organizations", exact: true }).fill("qqqqqq");
     await expect(page.getByText("No organizations match “qqqqqq”.")).toBeVisible();
-    await page.getByRole("searchbox", { name: "Search organizations" }).fill("renamed");
+    await page.getByRole("searchbox", { name: "Search organizations", exact: true }).fill("renamed");
 
     // delete asks first and says what happens
     await rowAction(tableRow(page, "Zenith Renamed"), "Delete");
@@ -68,7 +68,7 @@ test.describe("organizations", () => {
     await dialog(page).getByRole("button", { name: "Delete" }).click();
     await expectToast(page, "Organization deleted");
     await page.reload();
-    await page.getByRole("searchbox", { name: "Search organizations" }).fill("zenith");
+    await page.getByRole("searchbox", { name: "Search organizations", exact: true }).fill("zenith");
     await expect(page.getByText("No organizations match “zenith”.")).toBeVisible();
   });
 
@@ -122,7 +122,7 @@ test.describe("contacts", () => {
     await expect(page).toHaveURL(/status=lead/);
 
     const word = leads[0].name.split(" ")[0];
-    await page.getByRole("searchbox", { name: "Search contacts" }).fill(word);
+    await page.getByRole("searchbox", { name: "Search contacts", exact: true }).fill(word);
     const both = leads.filter((c: any) => norm(`${c.name} ${c.organization_name ?? ""} ${c.job_title ?? ""} ${c.email ?? ""} ${c.phone ?? ""} lead`).includes(norm(word)));
     await expect(page.getByText(`${both.length} of ${contacts.length} contacts`)).toBeVisible();
     await page.reload();

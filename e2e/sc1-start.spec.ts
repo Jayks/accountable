@@ -27,3 +27,17 @@ test("an unknown address shows the not-found page", async ({ page }) => {
   await page.getByRole("link", { name: "Go to the dashboard" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("every tab shows sample data, and the board has its five columns", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Good");
+  await expect(page.getByRole("region", { name: "Open pipeline" })).toContainText("open deals");
+  await openSection(page, "Organizations");
+  await expect(page.getByRole("row")).toHaveCount(17);
+  await openSection(page, "Contacts");
+  await expect(page.getByRole("row")).toHaveCount(51);
+  await openSection(page, "Deals");
+  await expect(page.getByRole("row").nth(1)).toBeVisible();
+  await openSection(page, "Pipeline");
+  for (const name of ["New", "Qualified", "Proposal", "Negotiation", "Closed"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+});

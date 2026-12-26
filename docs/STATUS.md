@@ -23,7 +23,8 @@ You need two things first:
 - Phase 5: the Organizations, Contacts and Deals tables (search, sort, filters, count, URL state), the organization, contact and deal forms, delete dialogs driven by the backend preview. The lost-reason dialog was built here, with the deal form, rather than in Phase 6. Checked by eye against the spec.
 - Phase 6: organization, contact and deal pages with stage selector and Lost dialog, activities (log, edit, delete, follow-up checkbox) and timelines, global search. Added `GET /activities/{id}` (not in the spec). Checked by eye.
 - Phase 7: the pipeline board. Four open columns and a Closed column (Won and Lost sections, last 90 days), headers with totals and bars, drag and drop with dnd-kit by pointer and keyboard, optimistic moves in one mutation scope that refetch only after the last settles, the lost-reason dialog on drop, Add deal per column. Pure logic is in `board.ts`; the component is `PipelineBoard.tsx` (not `Board.tsx`, which would clash with `board.ts` on a case-insensitive filesystem). Checked by eye mid-drag.
+- Phase 8: the dashboard. Summary sentence, four headline tiles, revenue line, won/lost bars, funnel, follow-ups (five, then Show all N, Done checkbox) and recent activity. Charts use Recharts with hidden data tables for screen readers; Won is Midnight and Lost is Slate (the checker passes their separation, and Slate's low contrast is covered by the legend and the table). Checked by eye.
 
 ## Next
 
-Phase 8 of `docs/plan.md`: the dashboard.
+Phase 9 of `docs/plan.md`: quality pass and sign-off.

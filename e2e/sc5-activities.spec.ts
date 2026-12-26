@@ -136,3 +136,31 @@ test.describe("stage changes", () => {
     await expect(entry(page, /Moved from .* to Negotiation/).first()).toBeVisible();
   });
 });
+
+test.describe("on the dashboard", () => {
+  test("a follow-up marked done there disappears, and unticking it from the timeline brings it back", async ({ page, request }) => {
+    const d = await apiGet(request, "/dashboard");
+    const target = d.follow_ups.find((f: any) => f.deal);
+    await page.goto("/");
+    await page.getByRole("button", { name: /Show all/ }).click();
+    const box = page.getByRole("checkbox", { name: new RegExp(`Mark follow-up done: ${target.description.slice(0, 15)}`) });
+    await expect(box).toBeVisible();
+    await box.click();
+    await expect(box).toHaveCount(0);
+    await page.goto(`/deals/${target.deal.id}`);
+    const row = entry(page, target.description);
+    await expect(row.getByRole("checkbox")).toBeChecked();
+    await row.getByRole("checkbox").click();
+    await expect(row.getByRole("checkbox")).not.toBeChecked();
+    await page.goto("/");
+    await page.getByRole("button", { name: /Show all/ }).click();
+    await expect(page.getByText(target.description)).toBeVisible();
+  });
+
+  test("a stage change shows in recent activity", async ({ page, request }) => {
+    const deal = await fixture(request);
+    await apiSend(request, "post", `/deals/${deal.id}/move`, { stage: "negotiation", index: 0 });
+    await page.goto("/");
+    await expect(page.getByText(/Moved from .* to Negotiation/).first()).toBeVisible();
+  });
+});

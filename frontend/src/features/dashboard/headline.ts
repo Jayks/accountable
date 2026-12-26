@@ -1,0 +1,27 @@
+import { format } from "date-fns";
+
+import { plural } from "../../shared/format";
+
+type Input = { won_this_month: { value: number; last_month_value: number }; follow_ups: { overdue: boolean }[] };
+
+export const greeting = (now: Date) => (now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening");
+
+/** The percentage change this month against last, or null when last month had no wins (R10.0). */
+export function monthChange(current: number, previous: number): number | null {
+  return previous > 0 ? Math.round(((current - previous) / previous) * 100) : null;
+}
+
+/** "Good afternoon. December is up 21% on November, with 4 follow-ups waiting on you." */
+export function headline(data: Input, now: Date): string {
+  const change = monthChange(data.won_this_month.value, data.won_this_month.last_month_value);
+  const waiting = data.follow_ups.length;
+  const overdue = data.follow_ups.filter((f) => f.overdue).length;
+  const month = format(now, "MMMM");
+  const previous = format(new Date(now.getFullYear(), now.getMonth() - 1, 1), "MMMM");
+
+  const followUps = waiting === 0 ? "no follow-ups waiting on you" : `${plural(waiting, "follow-up")} waiting on you`;
+  const tail = overdue === 0 && waiting > 0 ? " and nothing is overdue" : "";
+  if (change === null) return `${greeting(now)}. You have ${followUps}${tail}.`;
+  const how = change === 0 ? `level with ${previous}` : `${change > 0 ? "up" : "down"} ${Math.abs(change)}% on ${previous}`;
+  return `${greeting(now)}. ${month} is ${how}, with ${followUps}${tail}.`;
+}

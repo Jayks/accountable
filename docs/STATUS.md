@@ -22,7 +22,8 @@ You need two things first:
 - Phase 4: frontend foundation. Tokens, fonts, the shell (top bar, five tabs, routes, not-found), the API wrapper, formatting, validators, stage constants and the UI kit. Badge tints are 9% (the spec said 18%): that is as strong as the darker text shades can sit on and still reach 4.5:1, which `contrast.test.ts` checks.
 - Phase 5: the Organizations, Contacts and Deals tables (search, sort, filters, count, URL state), the organization, contact and deal forms, delete dialogs driven by the backend preview. The lost-reason dialog was built here, with the deal form, rather than in Phase 6. Checked by eye against the spec.
 - Phase 6: organization, contact and deal pages with stage selector and Lost dialog, activities (log, edit, delete, follow-up checkbox) and timelines, global search. Added `GET /activities/{id}` (not in the spec). Checked by eye.
+- Phase 7: the pipeline board. Four open columns and a Closed column (Won and Lost sections, last 90 days), headers with totals and bars, drag and drop with dnd-kit by pointer and keyboard, optimistic moves in one mutation scope that refetch only after the last settles, the lost-reason dialog on drop, Add deal per column. Pure logic is in `board.ts`; the component is `PipelineBoard.tsx` (not `Board.tsx`, which would clash with `board.ts` on a case-insensitive filesystem). Checked by eye mid-drag.
 
 ## Next
 
-Phase 7 of `docs/plan.md`: the pipeline board.
+Phase 8 of `docs/plan.md`: the dashboard.

@@ -60,3 +60,38 @@ export const dialog = (page: Page) => page.getByRole("dialog");
 export async function firstColumn(page: Page): Promise<string[]> {
   return page.locator("tbody tr td:first-child").allInnerTexts();
 }
+
+// ---- the pipeline board ----
+
+export const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+export const boardCard = (page: Page, id: number) => page.locator(`[data-deal-id="${id}"]`);
+
+/** Deal ids in the order a column or section shows them. */
+export async function boardOrder(page: Page, name: string): Promise<number[]> {
+  await expect(page.locator("[data-deal-id]").first()).toBeVisible(); // the board has loaded
+  const ids = await region(page, name).locator("[data-deal-id]").evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-deal-id"))));
+  return ids;
+}
+
+/**
+ * Drag with the mouse the way a person does: press, move a little to start the drag, travel in
+ * steps, release. `at` is where on the target to let go: the top or bottom edge, or the middle.
+ */
+export async function drag(page: Page, source: Locator, target: Locator, at: "top" | "middle" | "bottom" = "middle") {
+  const from = (await source.boundingBox())!;
+  const to = (await target.boundingBox())!;
+  const x = to.x + to.width / 2;
+  const y = at === "top" ? to.y + 3 : at === "bottom" ? to.y + to.height - 3 : to.y + to.height / 2;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 12, { steps: 3 });
+  await page.mouse.move(x, y, { steps: 14 });
+  await page.mouse.up();
+  await page.waitForTimeout(80); // dnd-kit swallows clicks for 50ms after a drop; a person is never that quick
+}
+
+/** Open deals in a stage, as the server orders them. */
+export async function stageDeals(request: APIRequestContext, stage: string) {
+  const all = await apiGet<any[]>(request, "/deals");
+  return all.filter((d) => d.stage === stage).sort((a, b) => a.position - b.position);
+}

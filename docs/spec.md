@@ -13,7 +13,7 @@ These are the gaps, conflicts and risks found while writing the spec. Each one w
 5. **"Pick one of their deals" isn't defined.** When an activity is logged on a contact, which deals can be picked? *Decided:* deals where the contact is the main contact, plus open deals at the contact's organization, with the main-contact ones listed first.
 6. **The main contact can be at a different organization.** The intent doesn't say whether a deal's main contact must work at the deal's organization. *Decided:* the deal form lists contacts at the chosen organization by default. A "Show all contacts" switch allows anyone. The backend doesn't enforce a match, because a deleted or moved contact could break it anyway.
 7. **How the funnel is counted.** "How much value reaches each stage" can be read more than one way. *Decided:* the value reaching a stage is the total value of deals currently at that stage or any later open stage, plus Won. Lost deals are left out. This needs no stage history, so it always matches the board.
-8. **What counts as "upcoming".** *Decided:* the dashboard shows every follow-up that's overdue or due in the next 14 days and not done. Overdue come first, then by date. If there are more than 8, a "Show all" link expands the list in place.
+8. **What counts as "upcoming".** *Decided:* the dashboard shows every follow-up that's overdue or due in the next 14 days and not done. Overdue come first, then by date. The first five show, and if there are more, a "Show all N" link (N being the total) expands the list in place (R10.5).
 9. **Cancelling the lost reason.** Moving a deal to Lost asks for a reason. *Decided:* the dialog offers "Mark as lost" (with or without a reason) and "Cancel". Cancel puts a dragged card back where it came from, and leaves an edit form open with the stage unchanged.
 10. **Stage-change entries are a fifth kind of record.** The intent lists four kinds of record, but timelines need a stored "Moved from Proposal to Negotiation" entry with a date. *Decided:* a `stage_changes` table that is never edited by hand. Deleting a deal deletes its stage changes, since they make no sense without it. Nothing else is ever deleted with a record, except the activities left with no links, as the intent says.
 11. **"Today" and time zones.** Close dates, follow-ups, "late", "overdue" and the sample data all depend on today's date. *Decided:* dates are calendar dates with no time (`YYYY-MM-DD`), and "today" is the local date of the computer the app runs on. Activity times are local date-times. Since the browser and the server run on the same computer, they agree.
@@ -21,6 +21,15 @@ These are the gaps, conflicts and risks found while writing the spec. Each one w
 13. **Won and Lost on the board.** The board's totals count open deals only. *Decided:* after the mockups, Won and Lost share one Closed column, split into a Won section and a Lost section, and the intent was changed to match. Dropping a card on a section sets that stage. The column shows the value won and lost but no expected revenue. To keep it readable, it shows only deals closed in the last 90 days, and says so. The deals table always shows every deal.
 14. **Won/lost chart colors.** The first design had Won in Sea Green and Lost in Slate. The dataviz skill's color checker found that pair too hard to tell apart for colour-blind readers (ΔE 5.9). *Decided:* Won is Midnight and Lost is Slate in the bar chart (ΔE 39.9), which also matches their stage colors.
 15. **The chosen design.** Three mockups were made, and the product owner chose a mix of them on 2026-12-26: mockup 2's top bar and dashboard, with mockup 3's headline tiles and pipeline board. *Decided:* `docs/mockups/mockup-4-combined.html` (and its `.png`) is the visual reference for the shell, the dashboard and the pipeline. Where it and this spec disagree, this spec wins. Mockups 1 to 3 are kept for the record only.
+16. **Card order in the Closed column.** The visual design first said won cards show newest close first, but R7.4 says a card stays wherever it's dropped. *Decided (from the plan, 2026-12-26):* R7.4 holds for every column and section. The Won and Lost sections are ordered by position, like the open columns, and start out ordered newest close first (R11.3). Because the column hides deals closed more than 90 days ago, a drop index counts only the cards on show; the server places the card among them and keeps the hidden ones after.
+17. **Five follow-ups, not eight.** Concern 8 first said "Show all" appears after 8, while R10.5 said five at a time. *Decided (from the plan, 2026-12-26):* five, then "Show all N". Concern 8 was fixed to match.
+18. **No separate pipeline router.** The repository layout first named a `pipeline` router, but the API puts the move at `POST /api/deals/{id}/move`. *Decided (from the plan, 2026-12-26):* the move lives in the deals module (`crm/deals.py`) and calls the stage-move logic in `crm/pipeline.py`. There is no pipeline router.
+19. **A hand-set probability in the deal form.** R5.8 keeps a probability the user edited in the form, but the backend can't tell from a save whether the user touched the field. *Decided (from the plan, 2026-12-26):* the form decides. When the stage changes in the form, the probability field takes the new stage's usual value; if the user then edits the probability, their value is kept. An edit made before the stage changes is replaced, as the intent says ("kept until the stage changes"). The form sends whatever the field holds. `PUT /api/deals/{id}` uses the probability it's sent. `POST /api/deals/{id}/move` and the deal page's stage selector always use the new stage's usual probability.
+20. **Code layout for growth.** The first layout grouped code by technical layer (all routers together, all services together, one schemas file, one tables file, loose modules at the top of `app/`). That works for four record types, but Accountable will grow into a Business OS with ERP, and every new feature would touch four places while the shared files kept growing. *Decided (product owner, 2026-12-26):* group by domain and feature, with a small shared core, as in the repository layout below. Each feature keeps its models, queries and routes (backend) or its hooks, schema, pages and components (frontend) together. ERP will be a new `backend/app/erp/` and new frontend features; Supabase will change only `core/db.py`; sign-in will be a new module in `core/`. No extra abstractions are added for this: no base classes, repositories, generic CRUD helpers or barrel files.
+21. **Where a card goes when its stage changes without a drag.** A drag says where the card lands, but the deal form, the deal page's stage selector and reopening a won or lost deal don't. *Decided (from the plan review, 2026-12-26):* the card goes to the top of its new column or section, the same as a deal added from a column (R7.7).
+22. **Using the board with a keyboard.** R12.3 asks for everything to work with a keyboard, which includes the board. *Decided (from the plan review, 2026-12-26):* dnd-kit's keyboard support is switched on, so a focused card can be picked up with Space or Enter, moved with the arrow keys between and within columns and sections, dropped with Space or Enter, and put back with Escape. The deal page's stage selector stays a second keyboard path for changing a stage.
+23. **The close date when the deal form moves a deal to Won or Lost.** R7.5 sets the close date to today on Won or Lost, but the edit form also sends a close date, so the backend can't tell whether the user meant the old date or typed a new one. *Decided (from the plan review, 2026-12-26):* the same rule as concern 19. When the stage in the form changes to Won or Lost, the form fills in today's date, which the user can still change before saving; `PUT /api/deals/{id}` saves the close date it's sent. A drag and the stage selector always set today.
+24. **Choosing Lost in the deal form.** Concerns 9 and 23 left open when the reason is asked for and where it's kept. *Decided (from the plan review, 2026-12-26):* the reason dialog opens as soon as Lost is chosen in the form's stage field. "Mark as lost" sets the stage and fills the form's Lost reason field; Cancel puts the stage field back. While the stage is Lost, the form shows the Lost reason field, so an existing reason can be edited. `PUT /api/deals/{id}` carries `lost_reason`, which is saved only when the stage is Lost and cleared otherwise.
 
 ## Requirements
 
@@ -29,7 +38,7 @@ Each requirement has an ID so the plan and tests can point to it. "Must" means t
 ### R1 Running the app
 
 - R1.1 `npm run dev` starts the backend and frontend together on Mac, Linux and Windows, and prints the address to open, `http://localhost:5173`.
-- R1.2 On first start, with no database file, the backend creates the database and fills it with the sample data.
+- R1.2 On first start, with no database file, the backend creates the database and fills it with the sample data. A database file that already exists is never refilled on start, even if every record in it has been deleted.
 - R1.3 `npm run seed` deletes all data and reloads the sample data, with dates relative to today. It works whether or not the app is running. Open pages pick up the change the next time they load data.
 - R1.4 Every change is saved to the database at once. It's still there after a refresh and after a restart.
 - R1.5 The app makes no network requests beyond `localhost`.
@@ -86,7 +95,7 @@ Columns:
 - R5.5 Formats: email is `name@domain.tld`. A website is a domain or URL; `https://` is added if missing. A phone has 7 to 20 characters of digits, spaces, `+`, `-`, `(`, `)` and `.`. A value is a whole number of dollars from 0 to 100,000,000. A probability is a whole number from 0 to 100.
 - R5.6 A record with a gap (concern 4) opens its edit form with the empty field marked, and can't be saved until it's filled.
 - R5.7 New deal defaults: stage New (or the column it was added from), the stage's probability, close date 30 days from today.
-- R5.8 Changing the stage in the deal form sets the probability to the new stage's usual value, unless the user has edited the probability in this form. A probability set by hand is kept until the stage next changes (R7.3).
+- R5.8 Changing the stage in the deal form sets the probability to the new stage's usual value, replacing any earlier edit. A probability edited after the stage changes is kept. A probability set by hand is kept until the stage next changes (R7.3). The form works this out and sends the final probability; the backend saves what it's sent (concern 19).
 - R5.9 Text fields have sensible length limits: names 120 characters, notes and descriptions 5,000.
 
 ### R6 Activities and timelines
@@ -105,11 +114,11 @@ Columns:
 - R7.1 A board with one column for each open stage, left to right: New, Qualified, Proposal, Negotiation. Then a Closed column with a Won section above a Lost section, showing deals closed in the last 90 days (concern 13).
 - R7.2 Each card shows the deal's name, value, organization, the main contact's initials, close date and, for open deals, probability. A late deal shows a "Late" badge with its close date. A lost deal shows its lost reason. Clicking a card opens the deal's page.
 - R7.3 Dragging a card to another column, or to the Won or Lost section, changes the deal's stage, sets its probability to the new stage's usual value and records a stage change. The figures update at once, before the server replies. If the server rejects the move, the card goes back and an error message says why.
-- R7.4 A card can be dropped anywhere in any column or section, including higher or lower in its own, and stays exactly there after a refresh. Moving within a column or section doesn't count as a stage change.
-- R7.5 Moving to Won or Lost (by drag, the stage selector or the form) sets the close date to today. Moving to Lost first asks for a reason (concern 9). Moving out of Won or Lost leaves the close date as it is and clears the lost reason.
+- R7.4 A card can be dropped anywhere in any column or section, including higher or lower in its own, and stays exactly there after a refresh. This holds for the Won and Lost sections too (concern 16). Moving within a column or section doesn't count as a stage change.
+- R7.5 Moving to Won or Lost (by drag, the stage selector or the form) sets the close date to today. Moving to Lost first asks for a reason (concern 9). Moving out of Won or Lost leaves the close date as it is and clears the lost reason. In the deal form, choosing Won or Lost fills in today's date, which can still be changed before saving (concern 23).
 - R7.6 A summary above the board shows open deals: count, total value and expected revenue. Each open column's header shows its count, total value and expected revenue, and a bar showing its value against the largest open column. The Closed column's header shows the value won and lost with a bar splitting the two, and each section shows its count and value (concern 13). All of them update as soon as a card moves.
-- R7.7 Each open column has an "Add deal" button that opens the new deal form with that stage set. The new deal goes to the top of the column.
-- R7.8 A deal's new position is saved by the server, which renumbers the cards in the affected columns, so positions never collide.
+- R7.7 Each open column has an "Add deal" button that opens the new deal form with that stage set. The new deal goes to the top of the column. A deal created anywhere else (the Deals table, an organization page) also goes to the top of its stage's column.
+- R7.8 A deal's new position is saved by the server, which renumbers the cards in the affected columns, so positions never collide. In the Won and Lost sections, the drop index counts only the cards on show, and deals hidden by the 90-day limit stay after them (concern 16). A stage change made without a drag (the deal form, the stage selector, reopening) puts the card at the top of its new column or section (concern 21). Deleting a deal renumbers the rest of its column, so positions have no gaps.
 
 ### R8 Global search
 
@@ -134,11 +143,12 @@ Columns:
   - Open pipeline: total value of open deals, with the count and the number late. A thin bar split by stage shows where the value sits.
   - Expected revenue: sum of value × probability over open deals. A thin bar shows it as a share of the open value, with the percentage.
   - Won this month: revenue won since the 1st of this month, with the change against last month. A sparkline shows revenue won over the 12 months.
-  - Win rate: won ÷ (won + lost) by count, over deals closed in the last 12 months, with the counts. A thin bar splits won and lost.
+  - Win rate: won ÷ (won + lost) by count, over deals closed in the last 12 months, with the counts. A thin bar splits won and lost. With no deals closed in that time, the tile says "No closed deals yet".
+  - When last month had no wins, "Won this month" leaves out the change, as the summary headline does.
 - R10.2 **Revenue won** line chart: revenue won per month, by close date, for the 12 months ending with this month. The current month's point is drawn as partial (hollow).
 - R10.3 **Deals won and lost** bar chart: deals won and deals lost per month, side by side, same 12 months.
 - R10.4 **Pipeline by stage**: a funnel of the four open stages and Won, one segment per stage, narrowing from each stage's value to the next, with the value reaching it (concern 7) and its deal count beside it.
-- R10.5 **Follow-ups**: overdue and upcoming follow-ups (concern 8), five at a time with a "Show all" link, each with its date, description, linked record and a Done checkbox. Overdue ones are marked "Overdue" in Raspberry.
+- R10.5 **Follow-ups**: overdue and upcoming follow-ups (concern 8), the first five, with a "Show all N" link when there are more, each with its date, description, linked record and a Done checkbox. Overdue ones are marked "Overdue" in Raspberry.
 - R10.6 **Recent activity**: the latest activities and stage changes, newest first, each linking to its record. Five show across the panel as a horizontal timeline.
 - R10.7 Every figure comes from the backend's dashboard endpoint and reflects the data as it is when the dashboard loads. Marking a deal Won, or adding a follow-up, shows on the dashboard the next time it's opened.
 - R10.8 Hovering a chart mark shows a tooltip with its month and exact figures.
@@ -152,13 +162,13 @@ Columns:
   - 45 deals from $5,000 to $200,000: about 20 open across all four open stages, 4 or 5 of them late, closing over the next 4 months; about 18 won and 7 lost, closed over the past 12 months, with a lost reason on most lost deals. Every month of the last 12 has at least one win, so the charts have no holes.
   - 150 activities spread over the past 12 months, mostly linked to a contact and a deal, with about 8 follow-ups due in the next 2 weeks, 4 overdue, and some done.
   - Stage changes for every deal not at New, with dates in order and before the close date.
-- R11.3 Card order on the board starts out sorted by close date in each column.
+- R11.3 Card order on the board starts out sorted by close date in each column: soonest first in the open columns, newest first in the Won and Lost sections.
 
 ### R12 Quality
 
 - R12.1 No errors or warnings in the browser console during normal use.
 - R12.2 Every screen loads in under a second on the sample data.
-- R12.3 Everything can be reached and used with a keyboard (tab, enter, escape), focus is always visible, and text meets WCAG AA contrast. This doesn't add keyboard shortcuts, which are out of scope.
+- R12.3 Everything can be reached and used with a keyboard (tab, enter, escape), including moving cards on the board (concern 22), focus is always visible, and text meets WCAG AA contrast. This doesn't add keyboard shortcuts, which are out of scope.
 - R12.4 Copy follows the brand tone: plain business English, short labels, no jargon, no exclamation marks.
 - R12.5 Money is always shown with its currency: `$48,500` in tables and cards, `$1.2M` or `$48.5K` in chart axes and headline tiles.
 
@@ -173,44 +183,80 @@ Browser (React SPA, :5173) --/api--> FastAPI (:8000) --SQLAlchemy Core--> SQLite
 - Vite's dev server serves the frontend and sends `/api/*` to the backend, so the browser sees one address and there's no CORS setup.
 - The root `package.json` runs `concurrently` to start `uv run uvicorn backend.app.main:app --port 8000` and `npm run dev -w frontend`.
 - The database file lives at `data/accountable.db` (git-ignored). The `ACCOUNTABLE_DB` environment variable overrides the path; the tests set it to a temporary file.
-- Tables are created with SQLAlchemy Core's `metadata.create_all` on start. There are no migrations yet. When the schema changes during the MVP, `npm run seed` rebuilds the database.
+- Tables are created with SQLAlchemy Core's `metadata.create_all` on start. There are no migrations yet. When the schema changes during the MVP, `npm run seed` rebuilds the database: inside the existing file and in one transaction, it drops and re-creates every table and reloads the sample data. It never deletes the file, so it works while the app is running, including on Windows.
 
 ### Repository layout
 
+The code is grouped by domain and feature, not by technical layer (concern 20). The MVP is one domain, CRM. Later domains, such as ERP, sit next to it.
+
 ```
-package.json            root scripts and npm workspace
-pyproject.toml, uv.lock Python project
+package.json              root scripts and npm workspace
+pyproject.toml, uv.lock   Python project
 backend/
   app/
-    main.py             FastAPI app, routers, startup (create tables, seed if empty)
-    db.py               engine, metadata, tables
-    schemas.py          Pydantic models for requests and responses
-    routers/            organizations, contacts, deals, activities, pipeline, search, dashboard
-    services/           delete rules, stage moves, dashboard figures
-    seed.py             sample data, also run by `npm run seed`
-  tests/                pytest
+    main.py               builds the app, includes each domain's router, startup (create tables; seed only if the database file is new, R1.2)
+    core/                 needed by every domain; never imports from one
+      config.py           environment variables
+      db.py               engine, metadata, connection dependency, SQLite pragma
+      clock.py            today() and now()
+      validators.py       email, website and phone rules
+    crm/                  the MVP
+      __init__.py         the CRM router, combining the feature routers
+      tables.py           the five CRM tables
+      stages.py           stage constants
+      organizations.py    one module per feature: its Pydantic models, queries and routes
+      contacts.py
+      deals.py            including the pipeline move
+      activities.py
+      pipeline.py         stage moves and positions, used by deals.py
+      deleting.py         delete rules and previews across record types
+      timelines.py
+      search.py
+      dashboard.py
+      seed.py             sample data, also run by `npm run seed`
+  tests/
+    core/, crm/           pytest, mirroring app/
 frontend/
   src/
-    api/                typed fetch client and TanStack Query hooks
-    components/         layout, tables, forms, timeline, badges, dialogs, charts
-    pages/              Dashboard, Organizations, OrganizationPage, Contacts, ContactPage, Deals, DealPage, Pipeline
-    lib/                formatting (money, dates), stages, validation schemas
-    styles/             tokens and global CSS
-  tests/                Vitest
-e2e/                    Playwright Test
-data/                   SQLite file (git-ignored)
+    main.tsx
+    app/                  App, routes, query client, the shell (top bar, tabs)
+    shared/               no domain knowledge; never imports from a feature
+      api.ts              fetch wrapper, 422 to field errors
+      format.ts           money and dates
+      validators.ts       email, website and phone rules, matching the backend's
+      DataTable.tsx       table with search, sort, filters, count and row actions
+      ui/                 buttons, badges, dialogs, fields, skeletons, empty and error states
+    features/             one folder per feature: its API hooks and types, Zod schema, pages and components
+      organizations/
+      contacts/
+      deals/              including stage constants, the deal form and the lost-reason dialog
+      activities/         activity form, timeline, deal picker
+      pipeline/           board, columns, cards, board calculations
+      dashboard/          dashboard page, charts, summary headline
+      search/             global search
+    styles/               tokens and global CSS
+  Unit tests (Vitest) sit beside the file they test, as `*.test.ts(x)`.
+e2e/                      Playwright Test
+data/                     SQLite file (git-ignored)
 ```
+
+Rules that keep it modular without extra layers:
+
+- Imports go one way. Backend: `main` → domains → `core`. Frontend: `app` → `features` → `shared`. Features may import each other where it's natural, such as the deal page using the activities timeline.
+- A feature is one module until it's too long to read comfortably, roughly 400 lines; then it becomes a package of the same name (`crm/deals/routes.py`, `crm/deals/schemas.py`) without changing anything else.
+- Logic gets its own module only when several features share it (`pipeline.py`, `deleting.py`, `timelines.py`). Otherwise queries live beside the routes that use them.
+- No base classes, repository layers, generic CRUD helpers or barrel `index.ts` files.
 
 ### Libraries
 
 | Need | Library |
 |---|---|
-| Routing | React Router |
+| Routing | React Router v7 (v6 prints upgrade warnings to the console, which R12.1 doesn't allow) |
 | Server data and caching | TanStack Query |
 | Tables (sort, filter) | TanStack Table |
 | Forms and validation | React Hook Form with Zod |
 | Dialogs, dropdowns, tooltips, popovers, selects | Radix UI primitives |
-| Drag and drop | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`) |
+| Drag and drop | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`), with its keyboard sensor (concern 22) |
 | Charts | Recharts |
 | Dates | date-fns |
 | Icons | lucide-react |
@@ -290,11 +336,11 @@ All IDs are integers. `created_at` and `updated_at` are local date-times set by 
 | lost_reason | text, null | copied when to_stage is `lost` |
 | changed_at | datetime, not null | |
 
-SQLite foreign keys are switched on for every connection (`PRAGMA foreign_keys=ON`). The delete services still null the links and remove orphaned activities explicitly, in one transaction, so the rules are in tested code and not only in the schema.
+SQLite foreign keys are switched on for every connection (`PRAGMA foreign_keys=ON`), with a busy timeout of a few seconds. Python's built-in SQLite driver doesn't start transactions the way SQLAlchemy expects (it begins one only before the first write, so reads and table changes fall outside it). `core/db.py` therefore uses SQLAlchemy's documented pysqlite recipe: the driver's own transaction handling is switched off and every transaction starts with `BEGIN IMMEDIATE`. That makes a reset by `npm run seed` atomic (the app never sees missing tables), makes a move's read-then-renumber atomic, and means a second writer waits at `BEGIN`, where the busy timeout applies, instead of failing part-way. At one user's scale, one writer at a time costs nothing. The delete services still null the links and remove orphaned activities explicitly, in one transaction, so the rules are in tested code and not only in the schema.
 
 Derived values, never stored: expected revenue (`value × probability / 100`, rounded to whole dollars), late (`stage` open and `close_date < today`), overdue (`follow_up_date < today` and not done).
 
-Stage constants live in one place on each side (`backend/app/stages.py`, `frontend/src/lib/stages.ts`) with key, label, usual probability, color and whether it's open.
+Stage constants live in one place on each side (`backend/app/crm/stages.py`, `frontend/src/features/deals/stages.ts`) with key, label, usual probability, color and whether it's open.
 
 ### API
 
@@ -311,15 +357,15 @@ JSON over `/api`. Errors use FastAPI's standard shape. A 422 carries a message p
 | `GET /api/organizations/{id}/timeline` | combined timeline |
 | `GET/POST /api/contacts`, `GET/PUT/DELETE /api/contacts/{id}`, `…/delete-preview`, `…/timeline` | same pattern; list includes organization name |
 | `GET/POST /api/deals`, `GET/PUT/DELETE /api/deals/{id}`, `…/delete-preview`, `…/timeline` | same pattern; list includes organization and contact names and expected revenue |
-| `POST /api/deals/{id}/move` | `{stage, index, lost_reason?}`: change stage and/or position. Applies R7.3–R7.5 and R7.8, records a stage change if the stage changed, and returns the updated deal |
+| `POST /api/deals/{id}/move` | `{stage, index, lost_reason?}`: change stage and/or position. `index` is the card's final position in the destination list as the board shows it (for Won and Lost, visible cards only), counted after the card is taken out of its old place: 0 is the top. Applies R7.3–R7.5 and R7.8, records a stage change if the stage changed, and returns the updated deal |
 | `POST /api/activities`, `PUT/DELETE /api/activities/{id}` | create, update, delete |
 | `PATCH /api/activities/{id}/follow-up` | `{done}` |
 | `GET /api/search?q=` | up to 5 per kind |
 | `GET /api/dashboard` | every dashboard figure in one response |
 
-`PUT /api/deals/{id}` with a changed stage goes through the same stage-move service as `move`, so the probability, close date, lost reason and stage-change rules are the same however the stage changes.
+`PUT /api/deals/{id}` with a changed stage goes through the same stage-move service as `move`, so the lost reason, position and stage-change rules are the same however the stage changes. The differences are the probability and the close date: `move` always sets the new stage's usual probability and, for Won or Lost, today's date, while `PUT` saves the probability and close date the form sends (concerns 19 and 23).
 
-A timeline response is a list of entries, newest first: `{kind: "activity" | "stage_change", id, at, …}`, with each activity's linked contact and deal names included.
+A timeline response is a list of entries, newest first: `{kind: "activity" | "stage_change", id, at, …}`, with each activity's linked contact and deal names included. Entries with the same time are ordered newest record first, so the order never changes between loads.
 
 The dashboard response:
 
@@ -337,12 +383,12 @@ The dashboard response:
 
 ### Frontend behaviour
 
-- TanStack Query caches each list and record. After any save, move or delete, the affected queries are refetched (organizations, contacts, deals, timelines, dashboard), so every screen agrees.
-- The pipeline uses optimistic updates. The board reorders and the totals recalculate from local state right away. On error the old state comes back and an error toast shows.
+- TanStack Query caches each list and record. After any save, move or delete, every active query is refetched (lists, records, timelines, dashboard), so every screen agrees without keeping a list of which queries each change affects. A delete first leaves the deleted record's page and drops that record's own queries, so nothing asks for a record that no longer exists.
+- The pipeline uses optimistic updates. The board reorders and the totals recalculate from local state right away. On error the old state comes back and an error toast shows. Board moves are sent one at a time, in the order they were made (a TanStack Query mutation scope), and the board refetches only after the last pending move settles, so quick moves in a row never snap back or reach the server out of order.
 - Table search, sort and filters run in the browser on the loaded rows. Their state goes in the URL query string (`?q=acme&status=lead&sort=name`), so a refresh keeps it.
 - Global search waits 150 ms after typing stops, then calls `/api/search`.
-- Forms use one Zod schema per record type, matching the backend's rules. The backend stays the authority.
-- Money and dates are formatted in one module (`lib/format.ts`) with `Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 0})`. Dates show as `Dec 26, 2026`, or `Today`, `Yesterday` and `Tomorrow` when close.
+- Forms use one Zod schema per record type, matching the backend's rules. The backend stays the authority. The email, website and phone rules (R5.5) are written once on each side (`core/validators.py`, `shared/validators.ts`) rather than taken from a library such as `email-validator`, so both sides accept exactly the same input.
+- Money and dates are formatted in one module (`shared/format.ts`) with `Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 0})`. Dates show as `Dec 26, 2026`, or `Today`, `Yesterday` and `Tomorrow` when close.
 
 ### Visual design
 
@@ -357,7 +403,7 @@ The brand skill takes priority over everything below. The visual reference is `d
 | `--page` | `#F0F4F5` | page background |
 | `--panel` | `#FFFFFF` | panels, cards, dialogs, table backgrounds |
 | `--ink` | `#073B4C` Midnight | text, icons, the active tab |
-| `--ink-muted` | `#5B7A85` | secondary text, gaps such as "No organization" (4.6:1 on white) |
+| `--ink-muted` | `#4F6D78` | secondary text, gaps such as "No organization" (5.5:1 on white, 5.0:1 on the page background; the mockups' `#5B7A85` was only 4.15:1 on the page background) |
 | `--ink-on-dark` | `#CDD8DB` Sea Mist | text on Midnight fills where white is too stark |
 | `--line` | `#E3EAEC` | table row dividers, input borders |
 | `--sea-green` | `#06D6A0` | primary buttons (Midnight text), New stage, Customer, positive change |
@@ -421,7 +467,7 @@ with 4 follow-ups waiting on you.
 - Line chart: full width, 300px high. Sea Green 3px line with 5px points, soft area fill, light horizontal gridlines only, y axis in compact money, x axis as month abbreviations (`Jan`, with the year shown under January). The latest point is hollow and labelled with its value.
 - Bar chart: Won in Midnight, Lost in Slate (concern 14), grouped per month, 4px rounded tops, legend top right, months as single letters.
 - Funnel: one trapezoid per stage in the stage's color (Negotiation in `--cerulean-text` so its white label passes contrast), each narrowing to the next stage's width, the stage name centred inside, and the value (JetBrains Mono) and deal count on the right.
-- Follow-ups: a list with a checkbox, description (one line, cut short with an ellipsis), contact and deal in muted text, and the date on the right. Overdue rows carry a Raspberry "Overdue" badge and their date in Raspberry text. A "Show all 8" link in `--cerulean-text` below.
+- Follow-ups: a list with a checkbox, description (one line, cut short with an ellipsis), contact and deal in muted text, and the date on the right. Overdue rows carry a Raspberry "Overdue" badge and their date in Raspberry text. When there are more than five, a "Show all 8" link (with the real total) in `--cerulean-text` below.
 - Recent activity: five entries side by side on a horizontal line, each with a 34px round type icon (stage changes in solid Midnight), the day and time, the text, and the deal and organization in muted text.
 
 **Tables.** Each table sits in one white panel. The panel's header row has the search input on the left, filter chips next to it (Contacts and Deals), the row count, and the primary "New …" button on the right. Rows are 48px with a `--line` divider between rows and a `--page` tint on hover. Status and stage show as badges. Money and dates are right-aligned in JetBrains Mono. Row actions show on hover and on keyboard focus.
@@ -433,7 +479,7 @@ with 4 follow-ups waiting on you.
 **Pipeline.** Full width. A title row: "Pipeline", then three white figure chips (open deals, open value, expected revenue, in JetBrains Mono), and the "New deal" button on the right. Below, five columns of equal width: New, Qualified, Proposal, Negotiation and Closed.
 
 - Open column header: a white panel with a 9px dot in the stage color, the stage name, the count and a "+" button to add a deal; then "Value" and "Expected" figures in mono, left and right; then a 4px bar in the stage color showing the column's value against the largest open column.
-- Closed column header: "Closed · last 90 days", the value won and lost, and a bar split Midnight and Slate. Below it, a "Won · 6" section heading with its value, the won cards (newest close first), then a "Lost · 2" heading and the lost cards.
+- Closed column header: "Closed · last 90 days", the value won and lost, and a bar split Midnight and Slate. Below it, a "Won · 6" section heading with its value, the won cards (in their saved order, which starts newest close first; concern 16), then a "Lost · 2" heading and the lost cards.
 - Cards: white, 8px corners, 10px by 12px padding. First line: the deal name (600, cut short with an ellipsis) and the value in compact mono on the right. Second line: the organization, muted. Third line: the main contact's initials in a small round avatar, then for open deals a 36px probability bar in the stage color with the percentage in mono, and the close date on the right. A late deal shows "Late · Dec 18" as a Raspberry badge instead of the date. A lost deal adds "Reason: …" in muted text.
 - Dragging: the card lifts with a soft shadow and a slight tilt (2°), a 3px Cerulean line shows where it will land, and the space it left is a faint tinted block. The column or section under the pointer gets a faint tint of its stage color.
 
@@ -449,8 +495,8 @@ with 4 follow-ups waiting on you.
 
 - **Backend (pytest):** validation rules for each record type, including gaps and quick changes. The delete rules and their previews: unlinking, orphaned activities, stage-change cascade. Stage moves: probability, close date on Won and Lost, the lost reason, stage-change records, keeping a hand-set probability until the stage changes, and positions after moves within and between columns. Dashboard figures against a small known dataset. Sample data: counts, every stage and status present, dates relative to a fixed "today".
 - **Frontend (Vitest):** money and date formatting, stage constants, Zod schemas, board total calculations, the deal-picker list from concern 5.
-- **End to end (Playwright Test, installed Chrome):** one spec per success criterion in the intent. Start on the dashboard with sample data. Create, search, sort, edit and delete on each table, surviving a reload. The delete dialog's counts. The contact status filter. Global search. Required-field errors. Drag a card between columns, within a column and onto the Won and Lost sections of the Closed column, then reload. The Lost reason dialog and Cancel. Logging an activity from a deal and seeing it on the contact and organization timelines. Marking a follow-up done on the dashboard. Every test fails on any browser console error.
-- The end-to-end tests start their own backend and frontend on spare ports with a fresh temporary database seeded with a fixed "today" (`ACCOUNTABLE_TODAY`, test-only), so dates in assertions are stable.
+- **End to end (Playwright Test, installed Chrome):** one spec per success criterion in the intent. Start on the dashboard with sample data. Create, search, sort, edit and delete on each table, surviving a reload. The delete dialog's counts. The contact status filter. Global search. Required-field errors. Drag a card between columns, within a column and onto the Won and Lost sections of the Closed column, then reload. The Lost reason dialog and Cancel. Logging an activity from a deal and seeing it on the contact and organization timelines. Marking a follow-up done on the dashboard. Every test fails on any browser console error or warning, or any request beyond localhost. The full list of tests, with the requirement IDs each one proves, is in `docs/plan.md`.
+- The end-to-end tests start their own backend and frontend on spare ports with a fresh temporary database. A test-only `ACCOUNTABLE_NOW` (a local date and time) sets the moment the server's clock starts from; the clock then runs on, so timestamps stay in order. Each test reads the server's current time from `GET /api/health` and starts the browser's clock there, so the two agree even late in the run, and dates in assertions are stable.
 
 ### Out of scope
 

@@ -60,7 +60,7 @@ export function formatDateTime(value: string, now: Date = new Date()): string {
   const time = format(date, "HH:mm");
   if (isSameDay(date, now)) return `Today, ${time}`;
   if (isSameDay(date, addDays(now, -1))) return `Yesterday, ${time}`;
-  return `${format(date, "MMM d")}, ${time}`;
+  return `${format(date, date.getFullYear() === now.getFullYear() ? "MMM d" : "MMM d, yyyy")}, ${time}`;
 }
 
 export function initials(name: string | null | undefined): string {

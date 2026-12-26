@@ -418,7 +418,7 @@ The brand skill takes priority over everything below. The visual reference is `d
 | `--raspberry-text` | `#C33A5B` | error messages, delete button fill (white text) |
 | `--slate` | `#9AAEB4` | Lost stage (Midnight text) |
 
-Stage colors: New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean, Won Midnight, Lost Slate (concern 2). Contact status colors: Lead Marigold, Qualified Cerulean, Customer Sea Green. Badges are pill-shaped, with a tinted background (the color at 18% opacity on white) and the `-text` shade for the label, so they meet contrast at small sizes.
+Stage colors: New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean, Won Midnight, Lost Slate (concern 2). Contact status colors: Lead Marigold, Qualified Cerulean, Customer Sea Green. Badges are pill-shaped, with a tinted background (the color at 9% opacity on white; 18% was too strong for the darker text shades to reach 4.5:1, which the contrast test checks) and the `-text` shade for the label, so they meet contrast at small sizes.
 
 Gradients: none, except an optional soft fill under the revenue line in the line chart (Sea Green at 25% fading to 0%).
 

@@ -1,4 +1,4 @@
-.box { position: relative; display: flex; align-items: center; gap: 10px; width: 340px; height: 40px; border-radius: var(--radius-pill); background: var(--page); padding: 0 16px; color: var(--ink-muted); }
+.box { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 340px; box-sizing: border-box; height: 40px; border-radius: var(--radius-pill); background: var(--page); padding: 0 16px; color: var(--ink-muted); }
 .box input { all: unset; flex: 1; min-width: 0; color: var(--ink); }
 .box input::placeholder { color: var(--ink-muted); }
 .box:focus-within { box-shadow: var(--focus); }

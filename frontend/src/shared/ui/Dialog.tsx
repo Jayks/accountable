@@ -1,5 +1,5 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import styles from "./ui.module.css";
 
@@ -14,11 +14,26 @@ type Props = {
 
 /** A dialog over the current screen. Escape and the scrim close it. */
 export function Dialog({ open, onOpenChange, title, description, size = "md", children }: Props) {
+  // Dialogs here open from state, not from a Radix trigger, so remember what had focus and give it back.
+  const opener = useRef<HTMLElement | null>(null);
+  if (open && opener.current === null && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+    opener.current = document.activeElement;
+  }
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={styles.overlay} />
-        <RadixDialog.Content className={`${styles.dialog} ${size === "lg" ? styles.dialogLarge : ""}`}>
+        <RadixDialog.Content
+          className={`${styles.dialog} ${size === "lg" ? styles.dialogLarge : ""}`}
+          onCloseAutoFocus={(event) => {
+            const target = opener.current;
+            opener.current = null;
+            if (target && target.isConnected) {
+              event.preventDefault();
+              target.focus();
+            }
+          }}
+        >
           <RadixDialog.Title className={styles.dialogTitle}>{title}</RadixDialog.Title>
           {description ? (
             <RadixDialog.Description className={styles.dialogDescription}>{description}</RadixDialog.Description>

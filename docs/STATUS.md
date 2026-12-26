@@ -24,7 +24,21 @@ You need two things first:
 - Phase 6: organization, contact and deal pages with stage selector and Lost dialog, activities (log, edit, delete, follow-up checkbox) and timelines, global search. Added `GET /activities/{id}` (not in the spec). Checked by eye.
 - Phase 7: the pipeline board. Four open columns and a Closed column (Won and Lost sections, last 90 days), headers with totals and bars, drag and drop with dnd-kit by pointer and keyboard, optimistic moves in one mutation scope that refetch only after the last settles, the lost-reason dialog on drop, Add deal per column. Pure logic is in `board.ts`; the component is `PipelineBoard.tsx` (not `Board.tsx`, which would clash with `board.ts` on a case-insensitive filesystem). Checked by eye mid-drag.
 - Phase 8: the dashboard. Summary sentence, four headline tiles, revenue line, won/lost bars, funnel, follow-ups (five, then Show all N, Done checkbox) and recent activity. Charts use Recharts with hidden data tables for screen readers; Won is Midnight and Lost is Slate (the checker passes their separation, and Slate's low contrast is covered by the legend and the table). Checked by eye.
+- Phase 9: quality pass. `sc7-quality.spec.ts` checks keyboard use (tab stops with a visible focus ring, Escape closes dialogs and focus returns to the button that opened them, moving a card on the board by keyboard), no sideways scrolling at 1280px and 1024px on all eight kinds of screen (screenshots are saved in `test-results/screens/`), the three brand fonts loaded from the app, and every screen under a second after a warm-up. Fixes it prompted: the top-bar search and the tables now shrink at 1024px, dialogs give focus back to their opener, and timeline dates from an earlier year show the year.
+
+## Deviations from the spec and plan
+
+- Badge tints are 9%, not 18% (spec updated).
+- `GET /api/activities/{id}` exists although the spec doesn't list it; the edit form uses it.
+- The board component is `PipelineBoard.tsx`, because `Board.tsx` and `board.ts` differ only in case.
+- The dashboard revenue line is Sea Green, as the visual design says; Won is Midnight and Lost is Slate in the bars and funnel.
+
+## Not done, or only partly checked
+
+- Windows was not tried (no machine), and nobody has cloned the repo fresh and run `npm run dev` on a clean machine.
+- Contrast was checked by `contrast.test.ts` for badges and text tokens, not for every colour in the charts (Slate bars are under 3:1 on white, so the legend and a hidden data table carry the meaning).
+- The by-eye walk-through covered the dashboard, board (mid-drag), a deal page, an organization page, the deals table, and the 1024px screenshots; other screens were checked by the tests rather than a full manual pass.
 
 ## Next
 
-Phase 9 of `docs/plan.md`: quality pass and sign-off.
+Nothing is planned. If you want to take it further: a fresh-clone run on another machine, and a full manual pass.

@@ -23,8 +23,8 @@ export function RevenueLine({ months }: { months: Month[] }) {
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="#E3EAEC" />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: INK, fontSize: 12 }} tickMargin={8} />
-          <YAxis axisLine={false} tickLine={false} tick={{ fill: INK, fontSize: 12 }} tickFormatter={compactMoney} width={56} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: INK, fontSize: 12, fontFamily: "var(--font-mono)" }} tickMargin={8} />
+          <YAxis axisLine={false} tickLine={false} tick={{ fill: INK, fontSize: 12, fontFamily: "var(--font-mono)" }} tickFormatter={compactMoney} width={56} />
           <Tooltip
             cursor={{ stroke: "#9AAEB4", strokeDasharray: "3 3" }}
             content={({ payload }) => {
@@ -33,9 +33,9 @@ export function RevenueLine({ months }: { months: Month[] }) {
               return <ChartTooltip title={p.long + (p.month === data[last].month ? " (so far)" : "")} rows={[{ label: "Revenue won", value: money(p.won_value), color: COLOR }, { label: "Deals won", value: p.won_count }]} />;
             }}
           />
-          <Area type="monotone" dataKey="won_value" stroke="none" fill="url(#revenueFill)" isAnimationActive={false} activeDot={false} />
+          <Area type="linear" dataKey="won_value" stroke="none" fill="url(#revenueFill)" isAnimationActive={false} activeDot={false} />
           <Line
-            type="monotone"
+            type="linear"
             dataKey="won_value"
             stroke={COLOR}
             strokeWidth={3}

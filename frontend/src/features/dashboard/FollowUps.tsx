@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { formatDate } from "../../shared/format";
+import { formatDate, shortDate } from "../../shared/format";
 import { Badge } from "../../shared/ui/Badge";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { FollowUpCheckbox } from "../activities/FollowUpCheckbox";
@@ -9,6 +9,12 @@ import type { FollowUp } from "./api";
 import styles from "./dashboard.module.css";
 
 const SHOWN = 5;
+
+/** "Today", "Tomorrow", or `Dec 19` (the year only when it isn't this one). */
+function dueLabel(value: string): string {
+  const label = formatDate(value);
+  return label.endsWith(`, ${new Date().getFullYear()}`) ? shortDate(value) : label;
+}
 
 /** Overdue and upcoming follow-ups: five, then "Show all N" (R10.5, concern 8). */
 export function FollowUps({ items }: { items: FollowUp[] }) {
@@ -30,7 +36,7 @@ export function FollowUps({ items }: { items: FollowUp[] }) {
             </div>
             <div className={styles.followDate}>
               {f.overdue && <Badge tone="raspberry">Overdue</Badge>}
-              <span className={`mono ${f.overdue ? styles.late : ""}`}>{formatDate(f.date)}</span>
+              <span className={`mono ${f.overdue ? styles.late : ""}`}>{dueLabel(f.date)}</span>
             </div>
           </li>
         ))}

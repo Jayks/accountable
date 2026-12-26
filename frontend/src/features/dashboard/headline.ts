@@ -13,6 +13,11 @@ export function monthChange(current: number, previous: number): number | null {
 
 /** "Good afternoon. December is up 21% on November, with 4 follow-ups waiting on you." */
 export function headline(data: Input, now: Date): string {
+  return headlineParts(data, now).join("");
+}
+
+/** The headline split as [before, change, after]; the change ("up 21%") is the part drawn in italic Sea Green. */
+export function headlineParts(data: Input, now: Date): [string, string, string] {
   const change = monthChange(data.won_this_month.value, data.won_this_month.last_month_value);
   const waiting = data.follow_ups.length;
   const overdue = data.follow_ups.filter((f) => f.overdue).length;
@@ -21,7 +26,8 @@ export function headline(data: Input, now: Date): string {
 
   const followUps = waiting === 0 ? "no follow-ups waiting on you" : `${plural(waiting, "follow-up")} waiting on you`;
   const tail = overdue === 0 && waiting > 0 ? " and nothing is overdue" : "";
-  if (change === null) return `${greeting(now)}. You have ${followUps}${tail}.`;
-  const how = change === 0 ? `level with ${previous}` : `${change > 0 ? "up" : "down"} ${Math.abs(change)}% on ${previous}`;
-  return `${greeting(now)}. ${month} is ${how}, with ${followUps}${tail}.`;
+  if (change === null) return [`${greeting(now)}. You have ${followUps}${tail}.`, "", ""];
+  const delta = change === 0 ? "level" : `${change > 0 ? "up" : "down"} ${Math.abs(change)}%`;
+  const against = change === 0 ? ` with ${previous}` : ` on ${previous}`;
+  return [`${greeting(now)}. ${month} is `, delta, `${against}, with ${followUps}${tail}.`];
 }

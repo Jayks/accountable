@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import type { ReactNode } from "react";
 
 import { ErrorPanel } from "../../shared/ui/EmptyState";
 import { Panel } from "../../shared/ui/PageTitle";
@@ -10,8 +11,28 @@ import { WonLostBars } from "./charts/WonLostBars";
 import styles from "./dashboard.module.css";
 import { FollowUps } from "./FollowUps";
 import { HeadlineTiles } from "./HeadlineTiles";
-import { headline } from "./headline";
+import { headlineParts } from "./headline";
 import { RecentActivity } from "./RecentActivity";
+
+function Headline({ parts: [before, change, after] }: { parts: [string, string, string] }) {
+  return (
+    <h1 className={styles.headline}>
+      {before}
+      {change && <em className={styles.change}>{change}</em>}
+      {after}
+    </h1>
+  );
+}
+
+function PanelHead({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) {
+  return (
+    <div className={styles.panelHead}>
+      <h2 className={styles.panelTitle}>{title}</h2>
+      {children}
+      {hint && <span className={styles.hint}>{hint}</span>}
+    </div>
+  );
+}
 
 export function DashboardPage() {
   const query = useDashboard();
@@ -36,31 +57,32 @@ export function DashboardPage() {
       </div>
     );
   }
+  const overdueCount = data.follow_ups.filter((f) => f.overdue).length;
   return (
     <div className="page">
       <div className={styles.eyebrow}>{format(now, "EEEE, MMMM d")}</div>
-      <h1 className={styles.headline}>{headline(data, now)}</h1>
+      <Headline parts={headlineParts(data, now)} />
       <HeadlineTiles data={data} />
       <Panel className={styles.block}>
-        <h2 className={styles.panelTitle}>Revenue won, last 12 months</h2>
+        <PanelHead title="Revenue won, last 12 months" hint="This month to date is shown hollow" />
         <RevenueLine months={data.months} />
       </Panel>
       <div className={styles.three}>
         <Panel>
-          <h2 className={styles.panelTitle}>Pipeline by stage</h2>
+          <PanelHead title="Pipeline by stage" hint="Value reaching each stage" />
           <Funnel funnel={data.funnel} />
         </Panel>
         <Panel>
-          <h2 className={styles.panelTitle}>Deals won and lost</h2>
+          <PanelHead title="Deals won and lost" />
           <WonLostBars months={data.months} />
         </Panel>
         <Panel>
-          <h2 className={styles.panelTitle}>Follow-ups</h2>
+          <PanelHead title="Follow-ups" hint={overdueCount > 0 ? `${overdueCount} overdue` : undefined} />
           <FollowUps items={data.follow_ups} />
         </Panel>
       </div>
       <Panel className={styles.block}>
-        <h2 className={styles.panelTitle}>Recent activity</h2>
+        <PanelHead title="Recent activity" hint="Newest first" />
         <RecentActivity entries={data.recent} />
       </Panel>
     </div>

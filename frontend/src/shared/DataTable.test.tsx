@@ -101,3 +101,14 @@ test("a single row reads '1 thing'", () => {
   setup([ROWS[0]]);
   expect(screen.getByText("1 thing")).toBeInTheDocument();
 });
+
+test("a sort in the URL that names no column falls back to the default, with no console error (R12.1)", () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    setup(ROWS, {}, "/?sort=-bogus");
+    expect(names()).toEqual(["alpha", "Bravo", "Charlie"]);
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    error.mockRestore();
+  }
+});

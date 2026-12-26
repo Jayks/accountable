@@ -4,7 +4,7 @@ import { BY_KEY } from "../deals/stages";
 import type { Dashboard } from "./api";
 import { Sparkline } from "./charts/Sparkline";
 import styles from "./dashboard.module.css";
-import { monthChange } from "./headline";
+import { monthChange, tileChange } from "./headline";
 
 export function HeadlineTiles({ data }: { data: Dashboard }) {
   const { open, won_this_month: won } = data;
@@ -45,9 +45,7 @@ export function HeadlineTiles({ data }: { data: Dashboard }) {
           {change !== null && (
             <>
               {" · "}
-              <span className={change >= 0 ? styles.up : styles.late}>
-                {change >= 0 ? "▲" : "▼"} {Math.abs(change)}% on last month
-              </span>
+              <span className={{ up: styles.up, down: styles.late, level: undefined }[tileChange(change).trend]}>{tileChange(change).text}</span>
             </>
           )}
         </p>

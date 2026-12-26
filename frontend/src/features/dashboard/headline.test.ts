@@ -1,4 +1,5 @@
-import { headline, monthChange } from "./headline";
+import { yearUnder } from "./charts/months";
+import { headline, monthChange, tileChange } from "./headline";
 
 const at = (h: number) => new Date(2026, 11, 26, h, 0);
 const data = (current: number, previous: number, followUps: boolean[] = []) => ({
@@ -40,4 +41,17 @@ describe("headline", () => {
 it("monthChange rounds and needs a previous month", () => {
   expect(monthChange(121, 100)).toBe(21);
   expect(monthChange(5, 0)).toBeNull();
+});
+
+it("the Won this month tile says level at 0%, as the headline does", () => {
+  expect(headline(data(100, 100), at(9))).toContain("level with November");
+  expect(tileChange(0)).toEqual({ text: "level with last month", trend: "level" });
+  expect(tileChange(21)).toEqual({ text: "▲ 21% on last month", trend: "up" });
+  expect(tileChange(-4)).toEqual({ text: "▼ 4% on last month", trend: "down" });
+});
+
+it("the revenue chart's axis shows the year under January only", () => {
+  expect(yearUnder("2026-01")).toBe("2026");
+  expect(yearUnder("2026-02")).toBe("");
+  expect(yearUnder("2025-12")).toBe("");
 });

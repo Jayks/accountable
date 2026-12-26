@@ -82,6 +82,24 @@ describe("ActivityForm", () => {
     await waitFor(() => expect(screen.getByLabelText("Contact")).toHaveValue("10"));
   });
 
+  it("keeps what was typed when the contacts and deals lists arrive late", async () => {
+    let release!: () => void;
+    const late = new Promise<void>((resolve) => (release = resolve));
+    const fetchNow = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/contacts" || url === "/api/deals") await late;
+      return fetchNow(url, init);
+    }));
+    const user = setup({ from: { dealId: 1 } });
+    await user.type(screen.getByLabelText(/Description/), "Typed before the lists came");
+    await user.click(screen.getByRole("radio", { name: "Call" }));
+    release();
+    await waitFor(() => expect(screen.getByLabelText("Contact")).toHaveValue("10"));
+    expect(screen.getByLabelText("Deal")).toHaveValue("1");
+    expect(screen.getByLabelText(/Description/)).toHaveValue("Typed before the lists came");
+    expect(screen.getByRole("radio", { name: "Call" })).toHaveAttribute("aria-checked", "true");
+  });
+
   it("from a deal: brings its main contact along", async () => {
     setup({ from: { dealId: 1 } });
     await waitFor(() => expect(screen.getByLabelText("Contact")).toHaveValue("10"));

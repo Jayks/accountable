@@ -89,3 +89,4 @@ def test_requests_for_another_host_are_refused(client):
     assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 400
     assert client.get("/api/health", headers={"host": "localhost:8000"}).status_code == 200
     assert client.get("/api/health", headers={"host": "127.0.0.1:5173"}).status_code == 200
+    assert client.get("/api/health", headers={"host": "[::1]:8000"}).status_code == 200

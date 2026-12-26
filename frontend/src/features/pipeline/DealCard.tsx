@@ -43,13 +43,16 @@ export function CardBody({ deal }: { deal: Deal }) {
 export function DealCard({ deal }: { deal: Deal }) {
   const navigate = useNavigate();
   const id = `card:${deal.id}`;
-  const { attributes, listeners, setNodeRef: dragRef, isDragging } = useDraggable({ id, data: { dealId: deal.id } });
+  const { attributes, listeners, setNodeRef: dragRef, setActivatorNodeRef, isDragging } = useDraggable({ id, data: { dealId: deal.id } });
   const { setNodeRef: dropRef } = useDroppable({ id, data: { type: "card", stage: deal.stage, dealId: deal.id } });
   return (
     <div
       ref={(node) => {
         dragRef(node);
         dropRef(node);
+        // The card itself is the drag handle. Without this, dnd-kit's keyboard sensor takes Enter from
+        // the deal-name link inside the card and starts a move instead of opening the deal (R7.2, R12.3).
+        setActivatorNodeRef(node);
       }}
       className={`${styles.card} ${isDragging ? styles.ghost : ""}`}
       data-deal-id={deal.id}

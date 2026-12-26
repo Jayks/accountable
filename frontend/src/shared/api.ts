@@ -42,7 +42,9 @@ export async function api<T = unknown>(path: string, options: { method?: string;
 }
 
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 30_000 } },
+  // staleTime 0: a screen shows what it has cached at once and reloads it as it opens, so a change made
+  // elsewhere, such as `npm run seed` in another terminal, shows the next time a screen loads (R1.3).
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 0 } },
 });
 
 /** After a save, move or delete: every active query refetches, so every screen agrees. */

@@ -48,6 +48,25 @@ def _months(conn: Connection, today: date) -> list[dict]:
     return list(buckets.values())
 
 
+def _year_before(today: date) -> date:
+    """The same day a year earlier (Feb 28 for Feb 29)."""
+    try:
+        return today.replace(year=today.year - 1)
+    except ValueError:
+        return today.replace(year=today.year - 1, day=28)
+
+
+def _closed_in_last_year(rows, today: date) -> tuple[int, int]:
+    """Won and lost counts over deals closed in the last 12 months, rolling, for the win rate (R10.1).
+
+    The charts use whole calendar months; the win rate doesn't, so early in a month it still covers
+    a full year. A close date after today counts as today (R10.3a).
+    """
+    cutoff = _year_before(today)
+    recent = [r for r in rows if r.stage in stages.CLOSED_KEYS and min(r.close_date, today) > cutoff]
+    return sum(1 for r in recent if r.stage == "won"), sum(1 for r in recent if r.stage == "lost")
+
+
 def _funnel(rows) -> list[dict]:
     """Concern 7: value reaching a stage = deals at it or any later open stage, plus Won. Lost is left out."""
     funnel = []
@@ -92,8 +111,7 @@ def dashboard(conn: Conn) -> dict:
     all_deals = conn.execute(select(deals.c.stage, deals.c.value, deals.c.probability, deals.c.close_date)).all()
     open_deals = [d for d in all_deals if stages.is_open(d.stage)]
     months = _months(conn, today)
-    won_12 = sum(m["won_count"] for m in months)
-    lost_12 = sum(m["lost_count"] for m in months)
+    won_12, lost_12 = _closed_in_last_year(all_deals, today)
 
     current, previous = months[-1], months[-2]
     return {

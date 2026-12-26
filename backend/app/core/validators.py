@@ -5,8 +5,13 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BeforeValidator, StringConstraints
 
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-WEBSITE_RE = re.compile(r"^(https?://)?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(:\d+)?([/?#]\S*)?$")
+# The whitespace JavaScript's trim() and \s use, written out so both sides trim and match exactly the
+# same characters. Python's own strip() and \s differ: they take \x1c-\x1f and \x85 but not \ufeff.
+WS = "\t\n\x0b\x0c\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+_EDGE_WS = re.compile(f"^[{WS}]+|[{WS}]+$")
+
+EMAIL_RE = re.compile(f"^[^@{WS}]+@[^@{WS}]+\\.[^@{WS}]+$")
+WEBSITE_RE = re.compile(f"^(https?://)?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z]{{2,}}(:[0-9]+)?([/?#][^{WS}]*)?$")
 PHONE_RE = re.compile(r"^[0-9 +\-().]{7,20}$")
 PHONE_MIN_DIGITS = 7
 
@@ -14,9 +19,14 @@ NAME_MAX = 120
 TEXT_MAX = 5000
 
 
+def trim(value: str) -> str:
+    """Remove the whitespace JavaScript's trim() removes, and no other characters."""
+    return _EDGE_WS.sub("", value)
+
+
 def blank_to_none(value):
     if isinstance(value, str):
-        value = value.strip()
+        value = trim(value)
         return value or None
     return value
 
@@ -61,7 +71,7 @@ def _max_length(limit: int):
 
 
 def _strip(value):
-    return value.strip() if isinstance(value, str) else value
+    return trim(value) if isinstance(value, str) else value
 
 
 # Required text. Empty or blank is "missing".

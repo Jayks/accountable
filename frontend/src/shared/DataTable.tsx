@@ -49,10 +49,14 @@ type Props<T> = {
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-function parseSort(value: string | null, fallback: { id: string; desc?: boolean }): SortingState {
-  if (!value) return [{ id: fallback.id, desc: !!fallback.desc }];
-  return value.startsWith("-") ? [{ id: value.slice(1), desc: true }] : [{ id: value, desc: false }];
+/** The sort in the URL, or the default when it's missing or names no column (an old or hand-edited link). */
+export function parseSort(value: string | null, fallback: { id: string; desc?: boolean }, columnIds: string[]): SortingState {
+  const parsed = value?.startsWith("-") ? { id: value.slice(1), desc: true } : value ? { id: value, desc: false } : null;
+  return parsed && columnIds.includes(parsed.id) ? [parsed] : [{ id: fallback.id, desc: !!fallback.desc }];
 }
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const columnId = (column: ColumnDef<any, any>) => column.id ?? ("accessorKey" in column ? String(column.accessorKey) : "");
 
 export function DataTable<T>(props: Props<T>) {
   const { rows, columns, noun, getId, searchText, rowFilter, filterActive, filters, defaultSort, openPath, onEdit, onDelete, onNew, newLabel } = props;
@@ -61,7 +65,11 @@ export function DataTable<T>(props: Props<T>) {
   const q = params.get("q") ?? "";
   const sortParam = params.get("sort");
   // Stable between renders: a new array each time makes the table recompute and re-render forever.
-  const sorting = useMemo(() => parseSort(sortParam, defaultSort), [sortParam, defaultSort.id, defaultSort.desc]);
+  const columnIds = columns.map(columnId).join(" ");
+  const sorting = useMemo(
+    () => parseSort(sortParam, defaultSort, columnIds.split(" ")),
+    [sortParam, defaultSort.id, defaultSort.desc, columnIds],
+  );
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();

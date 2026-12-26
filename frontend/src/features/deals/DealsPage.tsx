@@ -51,7 +51,9 @@ const columns: ColumnDef<Deal>[] = [
 export function DealsPage() {
   const deals = useDeals();
   const [params, setParams] = useSearchParams();
-  const stage = params.get("stage") ?? "open";
+  const stageParam = params.get("stage");
+  // An unknown stage in the URL (an old or hand-edited link) falls back to the default, All open.
+  const stage = stageParam === "all" || STAGES.some((s) => s.key === stageParam) ? (stageParam as string) : "open";
   const [editing, setEditing] = useState<Deal | "new" | null>(null);
   const [deleting, setDeleting] = useState<Deal | null>(null);
 

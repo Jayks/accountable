@@ -1,8 +1,9 @@
 // Email, website and phone rules (R5.5). The same rules, written once more, in backend/app/core/validators.py.
 import { z } from "zod";
 
+// \s and trim() here use the same whitespace characters that backend/app/core/validators.py writes out as WS.
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const WEBSITE = /^(https?:\/\/)?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(:\d+)?([/?#]\S*)?$/;
+const WEBSITE = /^(https?:\/\/)?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(:[0-9]+)?([/?#]\S*)?$/;
 const PHONE = /^[0-9 +\-().]{7,20}$/;
 const PHONE_MIN_DIGITS = 7;
 const WHOLE = /^-?\d+$/;

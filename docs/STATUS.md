@@ -114,6 +114,29 @@ Spec, plan and docs:
 9. The plan's file lists and Proof missed tests and modules; `records.py` has three functions, not two; R3.8's proof is in sc2, not sc3. *Fixed:* the plan lists `errors.py`, `forms.ts`, `DeleteDialog.tsx`, `Record.tsx`, `keyboard.ts`, `ContactLink.tsx`, `OrgLink.tsx` and the new tests; `records.py` is described with `find`, here and in the spec's layout; R3.8 points at sc2.
 10. `@dnd-kit/sortable` and `@dnd-kit/utilities` were installed but never imported. *Fixed:* both removed; the spec's Libraries row names `@dnd-kit/core` with its keyboard sensor and coordinate getter.
 
+## Fifth review (2026-12-26, `main...mvp`, against `docs/review.md`)
+
+`npm test` passed before the fixes (Vitest 232, pytest 241, Playwright 72) and passes after them (Vitest 250, pytest 250, Playwright 73; `tsc --noEmit` clean; the new validation examples run once per case on both sides). Fixed in the same session when the owner asked for every finding, nits included, to be fixed. Each code fix has a test that failed before it, except items 8 and 10.
+
+Important:
+
+1. R7.2, R12.3: on the board, Enter on a card's deal-name link picked the card up instead of opening the deal, so a keyboard user couldn't open a deal from the board. `DealCard.tsx` spread dnd-kit's listeners on the card without `setActivatorNodeRef`, so dnd-kit's keyboard sensor took Enter from the nested link and cancelled it. *Fixed:* the card sets itself as the activator node, so Enter on the link opens the deal and Space or Enter on the card still picks it up; new sc7 test.
+
+Nits:
+
+2. R12.1: `/contacts?sort=bogus` (an old bookmark or hand-edited URL) made TanStack Table log a console error on every render. *Fixed:* `parseSort` in `DataTable.tsx` falls back to the default sort when the URL names no column; `DataTable.test.tsx`.
+3. When this month's change rounded to 0%, the headline said "level with November" but the Won this month tile said "▲ 0% on last month". *Fixed:* `tileChange` in `headline.ts`; the tile says "level with last month"; `headline.test.ts`.
+4. The revenue line chart's x axis had no year under January, which the visual design asks for. *Fixed:* a two-line axis tick in `RevenueLine.tsx` shows the year under January (`yearUnder` in `charts/months.ts`); `headline.test.ts`.
+5. The form and backend validators didn't accept exactly the same input: JS `trim()` and Python `strip()` remove different characters, and Python's `\d` and `\S` in the website pattern matched characters JS's don't (`acme.com:٨٠` passed the backend, failed the form). *Fixed:* `core/validators.py` writes out JavaScript's whitespace set (`WS`) and uses it for trimming, the email pattern and the website path; both sides use `[0-9]` for the port. New cases in `test-data/validation-examples.json`, run by both sides, and `test_validators.py`.
+6. The activity form reset itself when the contacts or deals list first arrived, wiping anything typed before then. *Fixed:* `ActivityForm.tsx` fills the whole form only when it opens; when a list arrives it puts back just the contact and deal, and only if they haven't been changed; `ActivityForm.test.tsx`.
+
+Smaller points:
+
+7. `/contacts?status=foo` showed "0 of 50 contacts" with no filter chip highlighted, and `/deals?stage=foo` the same. *Fixed:* an unknown status shows All, an unknown stage shows All open (`ContactsPage.tsx`, `DealsPage.tsx`).
+8. Queries were cached for 30 seconds, so a screen opened within 30 seconds of its last load could show rows from before an `npm run seed` run in another terminal (R1.3). *Fixed:* `staleTime: 0` in `shared/api.ts`; a screen shows its cache at once and reloads as it opens. Covered by the full e2e run rather than a new test.
+9. R10.1: the win rate counted the 12 calendar-month buckets (about 11 months early in a month), not deals closed in the last 12 months. *Fixed:* `_closed_in_last_year` in `dashboard.py` counts a rolling year; the charts keep their calendar months; `test_dashboard.py`.
+10. The review said the Host-header check reduced `[::1]:8000` to `[`. *Not a bug:* the installed Starlette parses IPv6 hosts correctly, so `[::1]` already matched. `test_startup.py` now checks it.
+
 ## Deviations from the spec and plan
 
 - Badge tints are 9%, not 18% (spec updated).

@@ -45,6 +45,17 @@ def test_win_rate_over_twelve_months(client, make):
     assert (d["won_12"], d["lost_12"]) == (3, 2) and d["win_rate"] == 0.6
 
 
+def test_win_rate_covers_a_rolling_year_early_in_a_month(client, make):
+    """On Jan 10 the charts start at February, but the win rate still covers deals closed since Jan 10 last year."""
+    clock.set_start(datetime(2027, 1, 10, 9, 0), freeze=True)
+    make.deal(stage="won", close_date="2026-01-20")  # in the last 12 months, before the charts' first month
+    make.deal(stage="lost", close_date="2026-01-11")
+    make.deal(stage="won", close_date="2026-01-10")  # exactly a year ago: outside
+    d = dashboard(client)
+    assert (d["won_12"], d["lost_12"]) == (1, 1) and d["win_rate"] == 0.5
+    assert sum(m["won_count"] + m["lost_count"] for m in d["months"]) == 0
+
+
 def test_no_win_rate_when_nothing_closed(client, make):
     make.deal(stage="new")
     d = dashboard(client)

@@ -32,7 +32,9 @@ const columns: ColumnDef<Contact>[] = [
 export function ContactsPage() {
   const contacts = useContacts();
   const [params, setParams] = useSearchParams();
-  const status = (params.get("status") as Status | null) ?? "all";
+  const statusParam = params.get("status");
+  // An unknown status in the URL (an old or hand-edited link) shows everyone, with All highlighted.
+  const status: Status | "all" = STATUSES.find((s) => s === statusParam) ?? "all";
   const [editing, setEditing] = useState<Contact | "new" | null>(null);
   const [deleting, setDeleting] = useState<Contact | null>(null);
 

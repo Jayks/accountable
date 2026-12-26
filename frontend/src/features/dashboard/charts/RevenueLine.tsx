@@ -23,7 +23,24 @@ export function RevenueLine({ months }: { months: Month[] }) {
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="#E3EAEC" />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: INK, fontSize: 12, fontFamily: "var(--font-mono)" }} tickMargin={8} />
+          <XAxis
+            dataKey="month"
+            axisLine={false}
+            tickLine={false}
+            interval={0}
+            height={40}
+            tickMargin={8}
+            tick={(props: { x?: number | string; y?: number | string; payload?: { value: string } }) => {
+              const key = props.payload?.value ?? "";
+              const point = data.find((d) => d.month === key);
+              return (
+                <text x={props.x} y={props.y} textAnchor="middle" fill={INK} fontSize={12} fontFamily="var(--font-mono)">
+                  <tspan x={props.x} dy="0.71em">{point?.label}</tspan>
+                  {point?.year && <tspan x={props.x} dy="1.3em">{point.year}</tspan>}
+                </text>
+              );
+            }}
+          />
           <YAxis axisLine={false} tickLine={false} tick={{ fill: INK, fontSize: 12, fontFamily: "var(--font-mono)" }} tickFormatter={compactMoney} width={56} />
           <Tooltip
             cursor={{ stroke: "#9AAEB4", strokeDasharray: "3 3" }}

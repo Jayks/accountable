@@ -11,6 +11,12 @@ export function monthChange(current: number, previous: number): number | null {
   return previous > 0 ? Math.round(((current - previous) / previous) * 100) : null;
 }
 
+/** The Won this month tile's change line, worded like the headline: "▲ 21% on last month", or "level with last month" at 0%. */
+export function tileChange(change: number): { text: string; trend: "up" | "down" | "level" } {
+  if (change === 0) return { text: "level with last month", trend: "level" };
+  return { text: `${change > 0 ? "▲" : "▼"} ${Math.abs(change)}% on last month`, trend: change > 0 ? "up" : "down" };
+}
+
 /** "Good afternoon. December is up 21% on November, with 4 follow-ups waiting on you." */
 export function headline(data: Input, now: Date): string {
   return headlineParts(data, now).join("");

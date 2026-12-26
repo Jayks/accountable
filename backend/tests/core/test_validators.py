@@ -51,3 +51,10 @@ def test_invalid_phone(value):
 def test_blank_optional_values_become_none():
     model = Model(email="a@b.co", website="  ", phone="")
     assert model.website is None and model.phone is None
+
+
+def test_trim_removes_what_javascript_trim_removes_and_nothing_else():
+    from backend.app.core.validators import trim
+
+    assert trim("\ufeff\u00a0 acme \u3000\n") == "acme"
+    assert trim("\x1cacme\x85") == "\x1cacme\x85"  # Python's strip() would remove these; JavaScript's trim() doesn't

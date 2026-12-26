@@ -120,3 +120,11 @@ test("keyboard on the board: pick up, move across and within a column, drop, rel
   await page.reload();
   expect(await boardOrder(page, "Qualified")).toEqual(expected);
 });
+
+test("keyboard on the board: Enter on a card's deal name opens the deal instead of picking the card up (R7.2)", async ({ page, request }) => {
+  const [deal] = await stageDeals(request, "new");
+  await page.goto("/pipeline");
+  await boardCard(page, deal.id).getByRole("link", { name: deal.name }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/deals/${deal.id}$`));
+});

@@ -30,37 +30,47 @@ export function ActivityForm({ open, onOpenChange, activity, from }: Props) {
   const save = useSaveActivity();
   const contacts = useContacts();
   const deals = useDeals();
-  const { register, handleSubmit, reset, setError, setValue, watch, formState: { errors } } = useForm<ActivityValues, unknown, ActivityPayload>({
+  const { register, handleSubmit, reset, setError, setValue, watch, formState: { errors, dirtyFields } } = useForm<ActivityValues, unknown, ActivityPayload>({
     resolver: zodResolver(activitySchema),
     defaultValues: { type: "note", description: "", occurred_at: nowLocal(), contact_id: "", deal_id: "", follow_up_date: "" },
   });
 
+  /** The contact and deal the form starts with. A deal's main contact is only known once the deals list is here. */
+  const startingLinks = () => {
+    if (activity) return { contact_id: activity.contact?.id ?? "", deal_id: activity.deal?.id ?? "" };
+    const deal = from?.dealId ? deals.data?.find((d) => d.id === from.dealId) : undefined;
+    return { contact_id: from?.contactId ?? deal?.contact_id ?? "", deal_id: from?.dealId ?? "" };
+  };
+
+  // Fill the whole form each time it opens.
   useEffect(() => {
     if (!open) return;
+    const links = startingLinks();
     if (activity) {
       reset({
         type: activity.type,
         description: activity.description,
         occurred_at: activity.at.slice(0, 16),
-        contact_id: activity.contact?.id ?? "",
-        deal_id: activity.deal?.id ?? "",
         follow_up_date: activity.follow_up_date ?? "",
+        ...links,
       });
       return;
     }
-    const deal = from?.dealId ? deals.data?.find((d) => d.id === from.dealId) : undefined;
-    reset({
-      type: "note",
-      description: "",
-      occurred_at: nowLocal(),
-      contact_id: from?.contactId ?? deal?.contact_id ?? "",
-      deal_id: from?.dealId ?? "",
-      follow_up_date: "",
-    });
-    // The deal's main contact arrives with the deals list, and a select can only show a value it has
-    // an option for, so fill the form again once each list arrives.
+    reset({ type: "note", description: "", occurred_at: nowLocal(), follow_up_date: "", ...links });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, activity, from?.contactId, from?.dealId, !!deals.data, !!contacts.data]);
+  }, [open, activity, from?.contactId, from?.dealId]);
+
+  // A select can only show a value it has an option for, so when the contacts or deals list arrives,
+  // put the starting contact and deal back. Only those two fields, and only if they haven't been
+  // changed, so nothing typed in the meantime is lost.
+  useEffect(() => {
+    if (!open) return;
+    const links = startingLinks();
+    for (const name of ["contact_id", "deal_id"] as const) {
+      if (!dirtyFields[name]) setValue(name, links[name]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!deals.data, !!contacts.data]);
 
   const type = watch("type");
   const contactId = watch("contact_id");

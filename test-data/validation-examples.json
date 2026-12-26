@@ -3,7 +3,8 @@
     "valid": [
       "a@b.co",
       "priya.raman@copperleaf.example",
-      "x+tag@sub.domain.com"
+      "x+tag@sub.domain.com",
+      "a\u001cb@c.com"
     ],
     "invalid": [
       "",
@@ -11,7 +12,9 @@
       "a@b",
       "a b@c.com",
       "@c.com",
-      "a@.com"
+      "a@.com",
+      "a@b.co\ufeffx",
+      "a\u00a0b@c.com"
     ]
   },
   "website": {
@@ -20,7 +23,8 @@
       "www.acme.com/pricing": "https://www.acme.com/pricing",
       "http://acme.io": "http://acme.io",
       "https://acme.io/x?y=1": "https://acme.io/x?y=1",
-      "  acme.com  ": "https://acme.com"
+      "  acme.com  ": "https://acme.com",
+      "\ufeffacme.com\ufeff": "https://acme.com"
     },
     "invalid": [
       "acme",
@@ -28,7 +32,10 @@
       "http://",
       "acme.",
       "-acme.com",
-      "ftp://acme.com"
+      "ftp://acme.com",
+      "acme.com:\u0668\u0660",
+      "acme.com\u001c",
+      "acme.com/a\ufeffb"
     ]
   },
   "phone": {

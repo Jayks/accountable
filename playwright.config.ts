@@ -21,7 +21,7 @@ export default defineConfig({
       env: { ACCOUNTABLE_DB: DB_PATH, ACCOUNTABLE_NOW: FIXED_NOW },
     },
     {
-      command: `npm run dev -w frontend -- --port ${WEB_PORT}`,
+      command: `npm run dev -w frontend -- --port ${WEB_PORT} --bypass-lock`,
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,
       env: { ACCOUNTABLE_BACKEND_PORT: String(API_PORT) },

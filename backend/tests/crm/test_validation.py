@@ -1,4 +1,9 @@
+import json
+from pathlib import Path
+
 import pytest
+
+EXAMPLES = json.loads((Path(__file__).parents[3] / "test-data" / "validation-examples.json").read_text())
 
 ORG = {"name": "Acme"}
 CONTACT = {"name": "Ann", "email": "ann@acme.com"}
@@ -72,17 +77,17 @@ def test_organization_website_is_normalised(client):
     assert client.post("/api/organizations", json={"name": "A", "website": "acme.com"}).json()["website"] == "https://acme.com"
 
 
-@pytest.mark.parametrize("value", [-1, 100_000_001, 1.5, "lots"])
+@pytest.mark.parametrize("value", [v for v in EXAMPLES["value"]["invalid"] if v != ""])
 def test_deal_value_limits(client, make, value):
     assert "value" in fields(client.post("/api/deals", json=deal_body(make, value=value)))
 
 
-@pytest.mark.parametrize("value", [0, 100_000_000])
-def test_deal_value_edges_accepted(client, make, value):
+@pytest.mark.parametrize("value", EXAMPLES["value"]["valid"])
+def test_deal_value_accepted(client, make, value):
     assert client.post("/api/deals", json=deal_body(make, value=value)).status_code == 201
 
 
-@pytest.mark.parametrize("value", [-1, 101, 50.5])
+@pytest.mark.parametrize("value", EXAMPLES["probability"]["invalid"])
 def test_probability_limits(client, make, value):
     assert "probability" in fields(client.post("/api/deals", json=deal_body(make, probability=value)))
 

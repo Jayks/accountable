@@ -1,7 +1,18 @@
 {
   "email": {
-    "valid": ["a@b.co", "priya.raman@copperleaf.example", "x+tag@sub.domain.com"],
-    "invalid": ["", "plain", "a@b", "a b@c.com", "@c.com", "a@.com"]
+    "valid": [
+      "a@b.co",
+      "priya.raman@copperleaf.example",
+      "x+tag@sub.domain.com"
+    ],
+    "invalid": [
+      "",
+      "plain",
+      "a@b",
+      "a b@c.com",
+      "@c.com",
+      "a@.com"
+    ]
   },
   "website": {
     "valid": {
@@ -11,10 +22,58 @@
       "https://acme.io/x?y=1": "https://acme.io/x?y=1",
       "  acme.com  ": "https://acme.com"
     },
-    "invalid": ["acme", "not a site", "http://", "acme.", "-acme.com", "ftp://acme.com"]
+    "invalid": [
+      "acme",
+      "not a site",
+      "http://",
+      "acme.",
+      "-acme.com",
+      "ftp://acme.com"
+    ]
   },
   "phone": {
-    "valid": ["555-0100", "+1 (415) 555-0134", "020.7946.0958", "1234567"],
-    "invalid": ["123456", "abcdefg", "12345678901234567890123", "555-0100 ext 5"]
+    "valid": [
+      "555-0100",
+      "+1 (415) 555-0134",
+      "020.7946.0958",
+      "1234567"
+    ],
+    "invalid": [
+      "123456",
+      "abcdefg",
+      "12345678901234567890123",
+      "555-0100 ext 5"
+    ]
+  },
+  "value": {
+    "valid": [
+      0,
+      5000,
+      "5000",
+      100000000
+    ],
+    "invalid": [
+      -1,
+      100000001,
+      1.5,
+      "lots",
+      ""
+    ]
+  },
+  "probability": {
+    "valid": [
+      0,
+      50,
+      100
+    ],
+    "invalid": [
+      -1,
+      101,
+      50.5
+    ]
+  },
+  "lengths": {
+    "name": 120,
+    "text": 5000
   }
 }

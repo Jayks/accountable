@@ -1,8 +1,7 @@
-import { execFileSync } from "node:child_process";
-
 import { expect, test as base, type Page } from "@playwright/test";
 
-import { API_PORT, DB_PATH, FIXED_NOW } from "../playwright.config";
+import { API_PORT } from "../playwright.config";
+import { runSeed } from "./helpers";
 
 type Fixtures = {
   allowedStatuses: number[];
@@ -26,10 +25,7 @@ export const test = base.extend<Fixtures>({
   },
 
   page: async ({ page, request, allowedStatuses: allowed }, use) => {
-    execFileSync("uv", ["run", "python", "-m", "backend.app.crm.seed"], {
-      env: { ...process.env, ACCOUNTABLE_DB: DB_PATH, ACCOUNTABLE_NOW: FIXED_NOW },
-      stdio: "pipe",
-    });
+    runSeed();
     const health = await (await request.get(`http://localhost:${API_PORT}/api/health`)).json();
     await page.clock.install({ time: new Date(health.now) });
 

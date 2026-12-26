@@ -18,8 +18,19 @@ const tooLong = (n: number) => `Keep it to ${n.toLocaleString("en-US")} characte
 export const requiredText = (max = NAME_MAX) => z.string().trim().min(1, REQUIRED).max(max, tooLong(max));
 export const optionalText = (max = NAME_MAX) => z.string().trim().max(max, tooLong(max));
 
+/** A trimmed string with one rule that returns the message to show, or null when it is fine. */
+const checked = (check: (value: string) => string | null) =>
+  z.string().trim().transform((value, ctx) => {
+    const message = check(value);
+    if (message) {
+      ctx.issues.push({ code: "custom", message, input: value });
+      return z.NEVER;
+    }
+    return value;
+  });
+
 export const emailField = () =>
-  z.string().trim().min(1, REQUIRED).refine(isEmail, "Enter an email address").max(254, tooLong(254));
+  checked((v) => (v === "" ? REQUIRED : v.length > 254 ? tooLong(254) : !isEmail(v) ? "Enter an email address" : null));
 
 /** Optional: blank is fine. */
 export const websiteField = () =>
@@ -30,16 +41,20 @@ export const phoneField = () =>
 
 /** A required whole number from `low` to `high`. Form inputs give strings, so it is parsed here. */
 export const wholeNumber = (low: number, high: number) =>
-  z
-    .union([z.string(), z.number()])
-    .transform((v) => (typeof v === "string" ? v.trim() : v))
-    .refine((v) => v !== "", REQUIRED)
-    .transform((v) => (typeof v === "number" ? v : Number(v)))
-    .refine((v) => Number.isInteger(v), "Enter a whole number")
-    .refine((v) => v >= low && v <= high, `Enter a whole number from ${low.toLocaleString("en-US")} to ${high.toLocaleString("en-US")}`);
+  z.union([z.string(), z.number()]).transform((input, ctx) => {
+    const fail = (message: string) => {
+      ctx.issues.push({ code: "custom", message, input });
+      return z.NEVER;
+    };
+    const text = typeof input === "string" ? input.trim() : input;
+    if (text === "") return fail(REQUIRED);
+    const n = Number(text);
+    if (!Number.isInteger(n)) return fail("Enter a whole number");
+    if (n < low || n > high) return fail(`Enter a whole number from ${low.toLocaleString("en-US")} to ${high.toLocaleString("en-US")}`);
+    return n;
+  });
 
-export const dateField = () =>
-  z.string().min(1, REQUIRED).regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date");
+export const dateField = () => checked((v) => (v === "" ? REQUIRED : /^\d{4}-\d{2}-\d{2}$/.test(v) ? null : "Enter a date"));
 
 /** A required link to another record: the select holds "" until something is chosen. */
 export const idField = () =>

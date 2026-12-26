@@ -1,0 +1,44 @@
+from fastapi.testclient import TestClient
+from sqlalchemy import func, inspect, select
+
+from backend.app.core.db import make_engine
+from backend.app.crm.tables import organizations
+from backend.app.main import create_app
+
+
+def test_tables_created_on_start(db_file):
+    with TestClient(create_app()):
+        pass
+    names = set(inspect(make_engine(db_file)).get_table_names())
+    assert {"organizations", "contacts", "deals", "activities", "stage_changes"} <= names
+
+
+def test_accountable_db_is_respected(db_file):
+    with TestClient(create_app()):
+        pass
+    assert db_file.exists()
+
+
+def test_data_survives_a_second_app_instance(db_file):
+    with TestClient(create_app()) as first:
+        created = first.post("/api/organizations", json={"name": "Northwind"}).json()
+    with TestClient(create_app()) as second:
+        assert second.get(f"/api/organizations/{created['id']}").json()["name"] == "Northwind"
+
+
+def test_foreign_keys_are_on(db_file):
+    with TestClient(create_app()) as c:
+        engine = c.app.state.engine
+        with engine.begin() as conn:
+            assert conn.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
+
+
+def test_error_rolls_the_transaction_back(client, make):
+    org = make.org()
+    # a deal pointing at a missing contact is rejected and leaves nothing behind
+    r = client.post(
+        "/api/deals",
+        json={"name": "X", "organization_id": org["id"], "contact_id": 999, "stage": "new", "value": 1, "close_date": "2027-01-01"},
+    )
+    assert r.status_code == 422
+    assert client.get("/api/deals").json() == []

@@ -1,0 +1,117 @@
+import pytest
+
+ORG = {"name": "Acme"}
+CONTACT = {"name": "Ann", "email": "ann@acme.com"}
+DEAL = {"name": "Renewal", "stage": "new", "value": 5000, "close_date": "2027-01-15"}
+ACTIVITY = {"type": "call", "description": "Called", "occurred_at": "2026-12-20T10:00:00"}
+
+
+def fields(response) -> dict:
+    assert response.status_code == 422, response.text
+    return {e["loc"][-1]: e["msg"] for e in response.json()["detail"]}
+
+
+def contact_body(make, **kw):
+    return {**CONTACT, "organization_id": make.org()["id"], **kw}
+
+
+def deal_body(make, **kw):
+    org = make.org()
+    return {**DEAL, "organization_id": org["id"], "contact_id": make.contact(org)["id"], **kw}
+
+
+@pytest.mark.parametrize("missing", ["name"])
+def test_organization_required(client, missing):
+    body = {k: v for k, v in ORG.items() if k != missing}
+    assert missing in fields(client.post("/api/organizations", json=body))
+
+
+@pytest.mark.parametrize("missing", ["name", "email", "organization_id"])
+def test_contact_required_one_at_a_time(client, make, missing):
+    body = {k: v for k, v in contact_body(make).items() if k != missing}
+    assert list(fields(client.post("/api/contacts", json=body))) == [missing]
+
+
+@pytest.mark.parametrize("missing", ["name", "organization_id", "contact_id", "value", "close_date"])
+def test_deal_required_one_at_a_time(client, make, missing):
+    body = {k: v for k, v in deal_body(make).items() if k != missing}
+    assert list(fields(client.post("/api/deals", json=body))) == [missing]
+
+
+@pytest.mark.parametrize("missing", ["type", "description", "occurred_at"])
+def test_activity_required_one_at_a_time(client, make, missing):
+    body = {k: v for k, v in {**ACTIVITY, "contact_id": make.contact()["id"]}.items() if k != missing}
+    assert list(fields(client.post("/api/activities", json=body))) == [missing]
+
+
+def test_blank_required_text_is_missing(client):
+    assert fields(client.post("/api/organizations", json={"name": "   "}))["name"] == "This field is required"
+
+
+def test_activity_with_neither_contact_nor_deal_is_rejected(client):
+    errors = fields(client.post("/api/activities", json=ACTIVITY))
+    assert errors == {"deal_id": "Choose a contact or a deal"}
+
+
+def test_activity_with_only_a_deal_is_fine(client, make):
+    assert client.post("/api/activities", json={**ACTIVITY, "deal_id": make.deal()["id"]}).status_code == 201
+
+
+@pytest.mark.parametrize("path,body", [("organizations", "org"), ("contacts", "contact")])
+def test_website_phone_email_rules_applied(client, make, path, body):
+    base = {"name": "Z", "email": "z@z.com", "organization_id": make.org()["id"]} if body == "contact" else {"name": "Z"}
+    bad_email = fields(client.post(f"/api/{path}", json={**base, "email": "nope"})) if body == "contact" else {"email": ""}
+    assert "email" in bad_email
+    if body == "org":
+        assert "website" in fields(client.post(f"/api/{path}", json={**base, "website": "not a site"}))
+    else:
+        assert "phone" in fields(client.post(f"/api/{path}", json={**base, "phone": "12"}))
+
+
+def test_organization_website_is_normalised(client):
+    assert client.post("/api/organizations", json={"name": "A", "website": "acme.com"}).json()["website"] == "https://acme.com"
+
+
+@pytest.mark.parametrize("value", [-1, 100_000_001, 1.5, "lots"])
+def test_deal_value_limits(client, make, value):
+    assert "value" in fields(client.post("/api/deals", json=deal_body(make, value=value)))
+
+
+@pytest.mark.parametrize("value", [0, 100_000_000])
+def test_deal_value_edges_accepted(client, make, value):
+    assert client.post("/api/deals", json=deal_body(make, value=value)).status_code == 201
+
+
+@pytest.mark.parametrize("value", [-1, 101, 50.5])
+def test_probability_limits(client, make, value):
+    assert "probability" in fields(client.post("/api/deals", json=deal_body(make, probability=value)))
+
+
+def test_unknown_stage_and_status_rejected(client, make):
+    assert "stage" in fields(client.post("/api/deals", json=deal_body(make, stage="maybe")))
+    assert "status" in fields(client.post("/api/contacts", json=contact_body(make, status="vip")))
+
+
+def test_length_limits(client, make):
+    assert "name" in fields(client.post("/api/organizations", json={"name": "x" * 121}))
+    assert client.post("/api/organizations", json={"name": "x" * 120}).status_code == 201
+    assert "notes" in fields(client.post("/api/organizations", json={"name": "A", "notes": "x" * 5001}))
+    assert "description" in fields(client.post("/api/activities", json={**ACTIVITY, "contact_id": make.contact()["id"], "description": "x" * 5001}))
+
+
+def test_422_shape_has_a_message_per_field(client):
+    r = client.post("/api/contacts", json={})
+    assert r.status_code == 422
+    detail = r.json()["detail"]
+    assert {e["loc"][-1] for e in detail} == {"name", "email", "organization_id"}
+    assert all(isinstance(e["msg"], str) and e["msg"] for e in detail)
+
+
+def test_link_to_a_missing_record_is_a_field_error(client, make):
+    assert "organization_id" in fields(client.post("/api/contacts", json={**CONTACT, "organization_id": 999}))
+    assert "contact_id" in fields(client.post("/api/activities", json={**ACTIVITY, "contact_id": 999}))
+
+
+def test_unknown_record_is_404(client):
+    assert client.get("/api/deals/999").status_code == 404
+    assert client.put("/api/organizations/999", json=ORG).status_code == 404

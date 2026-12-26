@@ -1,36 +1,31 @@
 """Today and now, as local dates and times (concern 11).
 
-Every date rule calls these, never date.today() directly. In tests,
-ACCOUNTABLE_NOW sets the moment the clock starts from, and it runs on from there.
+Every date rule calls these, never date.today() directly. In tests, ACCOUNTABLE_NOW
+sets the moment the clock starts from, and it runs on from there, so timestamps made
+during a test stay in order.
 """
 
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from backend.app.core import config
 
-_start_wall = time.monotonic()
-_override: datetime | None = None
+_started = time.monotonic()
+_start: datetime | None = None  # set by tests; otherwise ACCOUNTABLE_NOW, otherwise the real time
+_frozen = False
 
 
-def set_start(moment: datetime | None) -> None:
-    """Start the clock at `moment` (None: use the real time). Used by tests."""
-    global _override, _start_wall
-    _override = moment
-    _start_wall = time.monotonic()
-
-
-def _configured() -> datetime | None:
-    return _override or config.test_now()
+def set_start(moment: datetime | None, freeze: bool = False) -> None:
+    """Start the clock at `moment` (None: back to ACCOUNTABLE_NOW or the real time). Used by tests."""
+    global _start, _started, _frozen
+    _start, _started, _frozen = moment, time.monotonic(), freeze
 
 
 def now() -> datetime:
-    start = _configured()
+    start = _start or config.test_now()
     if start is None:
         return datetime.now().replace(microsecond=0)
-    elapsed = time.monotonic() - _start_wall
-    from datetime import timedelta
-
+    elapsed = 0 if _frozen else time.monotonic() - _started
     return (start + timedelta(seconds=elapsed)).replace(microsecond=0)
 
 

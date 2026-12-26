@@ -20,9 +20,6 @@ def friendly(error: dict) -> str:
         return "This field is required"
     if kind in ("int_parsing", "int_from_float", "int_type"):
         return "Enter a whole number"
-    if kind in ("greater_than_equal", "less_than_equal"):
-        low, high = ctx.get("ge"), ctx.get("le")
-        return f"Enter a whole number from {low:,} to {high:,}" if low is not None and high is not None else error["msg"]
     if kind in ("date_parsing", "date_from_datetime_parsing", "date_type"):
         return "Enter a date"
     if kind in ("datetime_parsing", "datetime_type"):

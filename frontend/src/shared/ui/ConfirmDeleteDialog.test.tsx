@@ -35,3 +35,12 @@ test("the dialog names the record", () => {
   expect(screen.getByText("4 contacts and 3 deals will be left with no organization.")).toBeInTheDocument();
   expect(screen.queryByText(/activities/)).toBeNull();
 });
+
+test("a preview that failed says so, and Delete stays off", () => {
+  render(
+    <ConfirmDeleteDialog open onOpenChange={() => {}} kind="contact" name="Priya" preview={undefined} error="This contact no longer exists." onConfirm={() => {}} />,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("This contact no longer exists.");
+  expect(screen.queryByText("Checking what this affects…")).toBeNull();
+  expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+});

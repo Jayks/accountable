@@ -47,3 +47,9 @@ def test_percent_and_underscore_are_literal(client, make):
     make.org(name="Plain")
     assert [o["name"] for o in search(client, "%")["organizations"]] == ["100% Fresh"]
     assert search(client, "_")["organizations"] == []
+
+
+def test_search_folds_case_beyond_ascii(client, make):
+    make.org(name="École Norde")
+    for q in ("École", "éco", "ÉCO", "norde"):
+        assert [o["name"] for o in client.get("/api/search", params={"q": q}).json()["organizations"]] == ["École Norde"], q

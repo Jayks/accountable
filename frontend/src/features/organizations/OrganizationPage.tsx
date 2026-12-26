@@ -4,13 +4,13 @@ import { flushSync } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { DeleteDialog } from "../../shared/DeleteDialog";
-import { compactMoney, money } from "../../shared/format";
+import { money } from "../../shared/format";
 import { Badge } from "../../shared/ui/Badge";
 import { Button } from "../../shared/ui/Button";
 import { EmptyState, ErrorPanel } from "../../shared/ui/EmptyState";
 import { Skeleton } from "../../shared/ui/Skeleton";
 import { DetailPanel, DetailRow, Fact, RecordColumns, RecordHeader, recordStyles as styles } from "../../shared/ui/Record";
-import { ApiError } from "../../shared/api";
+import { ApiError, recordId } from "../../shared/api";
 import { Panel } from "../../shared/ui/PageTitle";
 import { Timeline } from "../activities/Timeline";
 import { ContactForm } from "../contacts/ContactForm";
@@ -22,17 +22,18 @@ import { useOrganization } from "./api";
 import { OrganizationForm } from "./OrganizationForm";
 
 export function OrganizationPage() {
-  const id = Number(useParams().id);
+  const param = recordId(useParams().id);
+  const id = param ?? 0;
   const navigate = useNavigate();
   const [gone, setGone] = useState(false);
-  const org = useOrganization(id, !gone && Number.isInteger(id));
+  const org = useOrganization(id, !gone && param !== null);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [newContact, setNewContact] = useState(false);
   const [newDeal, setNewDeal] = useState(false);
 
-  if (org.isError) {
-    const missing = org.error instanceof ApiError && org.error.status === 404;
+  if (param === null || org.isError) {
+    const missing = param === null || (org.error instanceof ApiError && org.error.status === 404);
     return (
       <div className="page">
         <Panel>
@@ -142,7 +143,7 @@ export function OrganizationPage() {
                       </span>
                       <span className={styles.itemEnd}>
                         {d.late && <LateBadge />}
-                        <span className="mono">{compactMoney(d.value)}</span>
+                        <span className="mono">{money(d.value)}</span>
                         <StageBadge stage={d.stage} />
                       </span>
                     </li>

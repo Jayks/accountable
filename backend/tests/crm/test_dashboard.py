@@ -119,3 +119,12 @@ def test_the_figures_reflect_a_change(client, make):
     deal = next(d for d in client.get("/api/deals").json() if d["stage"] == "proposal")
     client.post(f"/api/deals/{deal['id']}/move", json={"stage": "won", "index": 0})
     assert dashboard(client)["won_this_month"]["value"] == before + 20000
+
+
+def test_a_closed_deal_dated_after_today_counts_this_month(client, make):
+    make.deal(stage="won", value=30000, close_date="2027-01-15")
+    make.deal(stage="lost", value=5000, close_date="2027-03-01")
+    d = dashboard(client)
+    assert (d["won_this_month"]["count"], d["won_this_month"]["value"]) == (1, 30000)
+    assert (d["won_12"], d["lost_12"]) == (1, 1)
+    assert d["months"][-1]["lost_count"] == 1

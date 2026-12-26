@@ -4,19 +4,32 @@ import { z } from "zod";
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const WEBSITE = /^(https?:\/\/)?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}(:\d+)?([/?#]\S*)?$/;
 const PHONE = /^[0-9 +\-().]{7,20}$/;
+const PHONE_MIN_DIGITS = 7;
+const WHOLE = /^-?\d+$/;
 
 export const NAME_MAX = 120;
 export const TEXT_MAX = 5000;
 
 export const isEmail = (value: string) => EMAIL.test(value.trim());
 export const isWebsite = (value: string) => WEBSITE.test(value.trim());
-export const isPhone = (value: string) => PHONE.test(value.trim());
+/** 7 to 20 characters of digits, spaces, + - ( ) and ., at least 7 of them digits. */
+export const isPhone = (value: string) => {
+  const v = value.trim();
+  return PHONE.test(v) && v.replace(/\D/g, "").length >= PHONE_MIN_DIGITS;
+};
+
+/** What the backend stores for a website: `https://` added when there's no scheme. */
+export const withScheme = (website: string) => (/^https?:\/\//.test(website) ? website : `https://${website}`);
+
+/** Length in characters (code points), as the backend counts it, not UTF-16 units. */
+const charCount = (value: string) => [...value].length;
 
 export const REQUIRED = "This field is required";
 const tooLong = (n: number) => `Keep it to ${n.toLocaleString("en-US")} characters or fewer`;
 
-export const requiredText = (max = NAME_MAX) => z.string().trim().min(1, REQUIRED).max(max, tooLong(max));
-export const optionalText = (max = NAME_MAX) => z.string().trim().max(max, tooLong(max));
+export const requiredText = (max = NAME_MAX) =>
+  z.string().trim().min(1, REQUIRED).refine((v) => charCount(v) <= max, tooLong(max));
+export const optionalText = (max = NAME_MAX) => z.string().trim().refine((v) => charCount(v) <= max, tooLong(max));
 
 /** A trimmed string with one rule that returns the message to show, or null when it is fine. */
 const checked = (check: (value: string) => string | null) =>
@@ -30,11 +43,13 @@ const checked = (check: (value: string) => string | null) =>
   });
 
 export const emailField = () =>
-  checked((v) => (v === "" ? REQUIRED : v.length > 254 ? tooLong(254) : !isEmail(v) ? "Enter an email address" : null));
+  checked((v) => (v === "" ? REQUIRED : charCount(v) > 254 ? tooLong(254) : !isEmail(v) ? "Enter an email address" : null));
 
-/** Optional: blank is fine. */
+/** Optional: blank is fine. The length limit applies after `https://` is added, as on the backend. */
 export const websiteField = () =>
-  z.string().trim().refine((v) => v === "" || isWebsite(v), "Enter a website such as acme.com").max(NAME_MAX * 2, tooLong(NAME_MAX * 2));
+  checked((v) =>
+    v === "" ? null : !isWebsite(v) ? "Enter a website such as acme.com" : charCount(withScheme(v)) > NAME_MAX * 2 ? tooLong(NAME_MAX * 2) : null,
+  );
 
 export const phoneField = () =>
   z.string().trim().refine((v) => v === "" || isPhone(v), "Enter a phone number with 7 to 20 digits, spaces or + - ( ) .");
@@ -48,8 +63,10 @@ export const wholeNumber = (low: number, high: number) =>
     };
     const text = typeof input === "string" ? input.trim() : input;
     if (text === "") return fail(REQUIRED);
+    // Plain digits only: Number() would also take "1e6", "0x10" and "1.0".
+    if (typeof text === "string" && !WHOLE.test(text)) return fail("Enter a whole number");
     const n = Number(text);
-    if (!Number.isInteger(n)) return fail("Enter a whole number");
+    if (!Number.isSafeInteger(n)) return fail("Enter a whole number");
     if (n < low || n > high) return fail(`Enter a whole number from ${low.toLocaleString("en-US")} to ${high.toLocaleString("en-US")}`);
     return n;
   });

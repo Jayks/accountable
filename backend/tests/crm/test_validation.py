@@ -120,3 +120,39 @@ def test_link_to_a_missing_record_is_a_field_error(client, make):
 def test_unknown_record_is_404(client):
     assert client.get("/api/deals/999").status_code == 404
     assert client.put("/api/organizations/999", json=ORG).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "path", ["/api/organizations/99999999999999999999", "/api/contacts/99999999999999999999", "/api/deals/99999999999999999999", "/api/activities/99999999999999999999"]
+)
+def test_an_id_too_big_for_sqlite_is_not_found(client, path):
+    assert client.get(path).status_code == 404
+
+
+def test_a_link_too_big_for_sqlite_is_a_field_error(client):
+    response = client.post("/api/contacts", json={"name": "A", "email": "a@b.co", "organization_id": 2**70})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "organization_id"]
+
+
+@pytest.mark.parametrize(
+    ("field", "bad", "message"),
+    [
+        ("value", -1, "Enter a whole number from 0 to 100,000,000"),
+        ("value", 100_000_001, "Enter a whole number from 0 to 100,000,000"),
+        ("probability", -1, "Enter a whole number from 0 to 100"),
+        ("probability", 101, "Enter a whole number from 0 to 100"),
+    ],
+)
+def test_out_of_range_numbers_name_both_ends(client, make, field, bad, message):
+    assert fields(client.post("/api/deals", json=deal_body(make, **{field: bad})))[field] == message
+
+
+def test_a_long_email_is_refused_for_length_before_the_pattern_runs(client, make):
+    import time
+
+    email = "a" * 4000 + "@" + "a." * 4000 + " "
+    start = time.perf_counter()
+    response = client.post("/api/contacts", json=contact_body(make, email=email))
+    assert time.perf_counter() - start < 0.5
+    assert fields(response)["email"] == "Keep it to 254 characters or fewer"

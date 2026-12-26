@@ -48,4 +48,5 @@
 .recentEntry > span:first-child { position: relative; z-index: 1; }
 .recentWhen { font-size: 12px; color: var(--ink-muted); margin-top: 6px; }
 .recentText { font-size: 14px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.recentReason { font-size: 12px; color: var(--ink-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .recentLinks { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12px; }

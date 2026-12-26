@@ -20,6 +20,11 @@ export function compactMoney(value: number): string {
   return `${value < 0 ? "-" : ""}$${text}`;
 }
 
+/** A mailto: link for exactly this address: `?`, `&` and the like can't add a Cc, a subject or a body. */
+export function mailtoHref(email: string): string {
+  return `mailto:${email.split("@").map(encodeURIComponent).join("@")}`;
+}
+
 export function plural(count: number, word: string, many = `${word}s`): string {
   return `${count} ${count === 1 ? word : many}`;
 }

@@ -49,3 +49,8 @@ export const queryClient = new QueryClient({
 export function refetchAfterChange(): Promise<void> {
   return queryClient.invalidateQueries();
 }
+
+/** A record id from the URL: plain digits, or null when it can't name a record (`/contacts/abc`). */
+export function recordId(param: string | undefined): number | null {
+  return param !== undefined && /^\d{1,15}$/.test(param) ? Number(param) : null;
+}

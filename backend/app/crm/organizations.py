@@ -71,7 +71,7 @@ def read_organization(organization_id: int, conn: Conn) -> dict:
     open_deals = [d for d in org_deals if stages.is_open(d["stage"])]
     org["contacts"] = contacts_module.list_contacts(conn, organization_id=organization_id)
     org["deals"] = org_deals
-    org["open_expected"] = sum(d["value"] * d["probability"] for d in open_deals) // 100
+    org["open_expected"] = sum(d["expected_revenue"] for d in open_deals)
     return org
 
 

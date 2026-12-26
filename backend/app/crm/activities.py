@@ -9,6 +9,7 @@ from sqlalchemy import Connection, delete, insert, select, update
 
 from backend.app.core import clock
 from backend.app.core.db import Conn
+from backend.app.core.errors import FieldError
 from backend.app.core.validators import Text
 from backend.app.crm.records import get_or_404, require_exists
 from backend.app.crm.tables import activities, contacts, deals
@@ -24,10 +25,22 @@ class ActivityIn(BaseModel):
     deal_id: int | None = Field(default=None, validate_default=True)
     follow_up_date: date | None = None
 
+    @field_validator("occurred_at")
+    @classmethod
+    def as_local_time(cls, value: datetime) -> datetime:
+        """Times are stored as local wall-clock times; one sent with a zone is converted, not cut."""
+        if value.tzinfo is None:
+            return value
+        try:
+            return value.astimezone().replace(tzinfo=None)
+        except (OverflowError, ValueError):  # the local time would fall outside years 1 to 9999
+            raise ValueError("Enter a real date and time") from None
+
     @field_validator("deal_id")
     @classmethod
     def needs_a_link(cls, value, info: ValidationInfo):
-        if value is None and info.data.get("contact_id") is None:
+        # contact_id is missing from info.data when it failed its own check: that error is enough.
+        if value is None and "contact_id" in info.data and info.data["contact_id"] is None:
             raise ValueError("Choose a contact or a deal")
         return value
 
@@ -83,7 +96,9 @@ def update_activity(activity_id: int, body: ActivityIn, conn: Conn) -> dict:
 
 @router.patch("/{activity_id}/follow-up")
 def set_follow_up(activity_id: int, body: FollowUpIn, conn: Conn) -> dict:
-    get_or_404(conn, activities, activity_id)
+    activity = get_or_404(conn, activities, activity_id)
+    if activity.follow_up_date is None:
+        raise FieldError("done", "This activity has no follow-up")
     conn.execute(
         update(activities).where(activities.c.id == activity_id).values(follow_up_done=body.done, updated_at=clock.now())
     )

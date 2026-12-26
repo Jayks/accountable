@@ -3,7 +3,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate, useParams } from "react-router";
 
-import { ApiError } from "../../shared/api";
+import { ApiError, recordId } from "../../shared/api";
 import { DeleteDialog } from "../../shared/DeleteDialog";
 import { formatDate, money } from "../../shared/format";
 import { Button } from "../../shared/ui/Button";
@@ -23,18 +23,19 @@ import { StageBadge } from "./StageBadge";
 import { STAGES, isOpenStage, type StageKey } from "./stages";
 
 export function DealPage() {
-  const id = Number(useParams().id);
+  const param = recordId(useParams().id);
+  const id = param ?? 0;
   const navigate = useNavigate();
   const [gone, setGone] = useState(false);
-  const deal = useDeal(id, !gone && Number.isInteger(id));
+  const deal = useDeal(id, !gone && param !== null);
   const move = useMoveDeal();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [logging, setLogging] = useState(false);
   const [askLost, setAskLost] = useState(false);
 
-  if (deal.isError) {
-    const missing = deal.error instanceof ApiError && deal.error.status === 404;
+  if (param === null || deal.isError) {
+    const missing = param === null || (deal.error instanceof ApiError && deal.error.status === 404);
     return (
       <div className="page">
         <Panel>

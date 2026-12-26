@@ -57,9 +57,10 @@ export function ActivityForm({ open, onOpenChange, activity, from }: Props) {
       deal_id: from?.dealId ?? "",
       follow_up_date: "",
     });
-    // The deal's main contact arrives with the deals list, so wait for it.
+    // The deal's main contact arrives with the deals list, and a select can only show a value it has
+    // an option for, so fill the form again once each list arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, activity, from?.contactId, from?.dealId, !!deals.data]);
+  }, [open, activity, from?.contactId, from?.dealId, !!deals.data, !!contacts.data]);
 
   const type = watch("type");
   const contactId = watch("contact_id");

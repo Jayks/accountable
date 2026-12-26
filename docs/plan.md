@@ -1,6 +1,6 @@
 # Plan: the Accountable MVP
 
-This plan turns `docs/spec.md` into a sequence of work. It follows the spec's requirement IDs (R1.1, R7.4 …) and concern numbers (written C1–C24). Each phase lists the IDs it covers, and the traceability matrix at the end of Proof maps every ID to its phase and tests. Where this plan and the spec disagree, the spec wins and this plan gets fixed. Where the spec and the intent disagree, the intent wins.
+This plan turns `docs/spec.md` into a sequence of work. It follows the spec's requirement IDs (R1.1, R7.4 …) and concern numbers (written C1–C27). Each phase lists the IDs it covers, and the traceability matrix at the end of Proof maps every ID to its phase and tests. Where this plan and the spec disagree, the spec wins and this plan gets fixed. Where the spec and the intent disagree, the intent wins.
 
 The repository has no application code yet: everything below is new, except `docs/STATUS.md`, which gets updated at the end of each phase. `README.md` is the course's own guide and stays as it is.
 
@@ -12,7 +12,7 @@ The repository has no application code yet: everything below is new, except `doc
 |---|---|
 | `package.json` | New. npm workspace with `frontend/`. Scripts: `dev`, `seed`, `test`, `test:frontend`, `test:backend`, `test:e2e`, and `predev`/`preseed`/`pretest` hooks that run the setup check. Dev dependencies: `concurrently`, `@playwright/test`. `engines.node >= 24`. |
 | `package-lock.json` | New, generated. |
-| `pyproject.toml`, `uv.lock` | New. Python 3.12. FastAPI, uvicorn, SQLAlchemy, Pydantic. No `email-validator`: the email rule is the spec's own simple rule, written once on each side. Dev: pytest, httpx. |
+| `pyproject.toml`, `uv.lock` | New. Python 3.12. FastAPI, uvicorn, SQLAlchemy, Pydantic. No `email-validator`: the email rule is the spec's own simple rule, written once on each side. Dev: pytest, httpx2 (the HTTP client Starlette's TestClient imports). |
 | `.python-version` | New, `3.12`, so uv picks the right interpreter. |
 | `scripts/setup.mjs` | New. Plain Node (built-in modules only, so it runs before `npm install`). Checks Node ≥ 24 and that `uv` is on the PATH, failing with a plain message and the installer link if either is missing (concern 12). Runs `npm install` if `node_modules` is missing or `package-lock.json` has changed since the last install, launched as `process.execPath` with `process.env.npm_execpath` (a plain `spawn("npm")` fails on Windows with current Node). Python needs no step here: `uv run` syncs the environment from `uv.lock` before it runs anything, so new Python dependencies are picked up too. |
 | `scripts/test.mjs` | New. Runs the frontend, backend and end-to-end suites in turn, runs all three even if one fails, prints a summary and exits non-zero if any failed (R1.6). |
@@ -30,10 +30,12 @@ Grouped by domain, following the spec's repository layout and concern 20: a smal
 | `backend/app/core/config.py` | Reads `ACCOUNTABLE_DB` (default `data/accountable.db`, directory created if missing) and the test-only `ACCOUNTABLE_NOW`. |
 | `backend/app/core/clock.py` | `today()` and `now()`: local date and date-time (C11). In tests, `ACCOUNTABLE_NOW` sets the moment the clock starts from, and it runs on from there, so timestamps made during a test stay in order. Every date rule calls these, never `date.today()` directly. |
 | `backend/app/core/db.py` | Engine, `PRAGMA foreign_keys=ON` and a busy timeout on every connection, and SQLAlchemy's pysqlite recipe so every transaction starts with `BEGIN IMMEDIATE` (spec data model): seeding is atomic, moves read and renumber in one transaction, and a second writer waits instead of failing; the shared `metadata`, a `connection()` dependency that opens a transaction per request. No tables: each domain declares its own. |
-| `backend/app/core/validators.py` | Reusable Pydantic field types for email, website (normalised to `https://`) and phone (R5.5). |
+| `backend/app/core/validators.py` | Reusable Pydantic field types for email, website (normalised to `https://`), phone, and whole numbers in a range (R5.5). |
+| `backend/app/core/errors.py` | One 422 shape for every validation failure, with a plain message per field (R5.4). |
 | `backend/app/crm/__init__.py` | The CRM router, including each feature module's router. |
 | `backend/app/crm/tables.py` | The five CRM tables from the spec's data model, on `core.db.metadata`. |
 | `backend/app/crm/stages.py` | Stage constants: key, label, usual probability, open or closed, order. |
+| `backend/app/crm/records.py` | `find`, `get_or_404` and `require_exists`: the record lookups every feature module makes (`find` treats an id beyond SQLite's range as missing; 404 for a missing record, a field error for a link to one). Three functions, not a generic CRUD layer. |
 | `backend/app/crm/organizations.py` | Organization models (full save), queries and routes: CRUD, list with counts and open value, delete preview, timeline. |
 | `backend/app/crm/contacts.py` | Same for contacts: list with organization name; full-save model requires email and organization (R5.3). |
 | `backend/app/crm/deals.py` | Same for deals: list with names and expected revenue; full-save and quick-change models (C4); `POST /deals/{id}/move` (C18). A new deal, from any screen, goes to the top of its stage's column (R7.7). |
@@ -60,15 +62,17 @@ Grouped by feature, following the spec's repository layout and concern 20: `app/
 | `frontend/src/app/` | `App.tsx` (query client, router, toaster), `routes.tsx`, `Shell.tsx`, `TopBar.tsx` (wordmark, tabs, global search), `NotFound.tsx`. |
 | `frontend/src/styles/tokens.css`, `global.css` | The color, type, spacing and radius tokens from the spec's visual design. |
 | `frontend/src/shared/api.ts` | Typed fetch wrapper; turns a 422 into per-field errors; `refetchAfterChange()`, which invalidates every active query after a save, move or delete, so every screen agrees without a central list of query keys. After a delete, the caller navigates away and removes the deleted record's own queries first, so nothing refetches a record that's gone (a 404 would log a console error). |
-| `frontend/src/shared/format.ts` | Money (full and compact), dates (`Dec 26, 2026`, Today, Yesterday, Tomorrow). |
+| `frontend/src/shared/format.ts` | Money (full and compact), dates (`Dec 26, 2026`, Today, Yesterday, Tomorrow), `mailto:` links. |
+| `frontend/src/shared/forms.ts` | `showServerError`: puts a 422's messages next to the form's fields, or a toast for anything else. |
+| `frontend/src/shared/DeleteDialog.tsx` | Loads a record's delete preview and deletes it, around `ConfirmDeleteDialog` (R9). |
 | `frontend/src/shared/validators.ts` | Zod rules for email, website and phone, matching `core/validators.py`. |
 | `frontend/src/shared/DataTable.tsx` | TanStack Table with search, sort, filters, count, row actions, URL state (R3). |
-| `frontend/src/shared/ui/` | `Button`, `Badge`, `SplitBar`, `Dialog`, `ConfirmDeleteDialog`, `Field`, `Skeleton`, `EmptyState`, `ErrorPanel`, `PageTitle`. |
-| `frontend/src/features/organizations/` | `api.ts` (types and query hooks), `schema.ts` (Zod), `OrganizationsPage.tsx`, `OrganizationPage.tsx`, `OrganizationForm.tsx`. |
-| `frontend/src/features/contacts/` | `api.ts`, `schema.ts`, `ContactsPage.tsx`, `ContactPage.tsx`, `ContactForm.tsx`, `StatusBadge.tsx`. |
+| `frontend/src/shared/ui/` | `Button`, `Badge`, `SplitBar`, `Dialog`, `ConfirmDeleteDialog`, `Field`, `Skeleton`, `EmptyState` (with `ErrorPanel`), `PageTitle`, `Record` (record page header, facts, panels and rows). |
+| `frontend/src/features/organizations/` | `api.ts` (types and query hooks), `schema.ts` (Zod), `OrganizationsPage.tsx`, `OrganizationPage.tsx`, `OrganizationForm.tsx`, `OrgLink.tsx`. |
+| `frontend/src/features/contacts/` | `api.ts`, `schema.ts`, `ContactsPage.tsx`, `ContactPage.tsx`, `ContactForm.tsx`, `StatusBadge.tsx`, `ContactLink.tsx`. |
 | `frontend/src/features/deals/` | `api.ts`, `schema.ts`, `stages.ts` (mirroring the backend, plus colors), `DealsPage.tsx`, `DealPage.tsx`, `DealForm.tsx`, `LostReasonDialog.tsx`, `StageBadge.tsx`, `LateBadge.tsx`. |
 | `frontend/src/features/activities/` | `api.ts`, `schema.ts`, `ActivityForm.tsx`, `Timeline.tsx`, `TimelineEntry.tsx`, `FollowUpCheckbox.tsx`, `dealPicker.ts` (C5). |
-| `frontend/src/features/pipeline/` | `PipelinePage.tsx`, `PipelineBoard.tsx`, `Column.tsx`, `ClosedColumn.tsx`, `DealCard.tsx`, `BoardSummary.tsx`, `board.ts` (pure functions: totals, optimistic move, the 90-day Closed filter). Uses the deals feature's API hooks. Board moves share one mutation scope so they run one at a time in order, and the board refetches only when the last pending move settles. |
+| `frontend/src/features/pipeline/` | `PipelinePage.tsx`, `PipelineBoard.tsx`, `Column.tsx`, `ClosedColumn.tsx`, `DealCard.tsx`, `BoardSummary.tsx`, `board.ts` (pure functions: totals, optimistic move, rollback, the 90-day Closed filter), `keyboard.ts` (dnd-kit keyboard coordinate getter for moves between and within columns, C22). Uses the deals feature's API hooks. Board moves share one mutation scope so they run one at a time in order, and the board refetches only when the last pending move settles. |
 | `frontend/src/features/dashboard/` | `api.ts`, `DashboardPage.tsx`, `headline.ts` (R10.0), `charts/` (`RevenueLine`, `WonLostBars`, `Funnel`, `Sparkline`, `ChartTooltip`), `FollowUps.tsx`, `RecentActivity.tsx`, `HeadlineTiles.tsx`. |
 | `frontend/src/features/search/` | `api.ts`, `GlobalSearch.tsx` (R8). |
 | `frontend/src/**/*.test.ts(x)` | Unit tests beside the file they test. See Proof. |
@@ -93,7 +97,7 @@ Grouped by feature, following the spec's repository layout and concern 20: `app/
 
 Each phase ends with its tests passing under `npm test`, a look at the result in a browser where there is something to see, a commit, and an update to `docs/STATUS.md`. End-to-end specs are written in the phase that builds the feature, not saved for the end. A spec that spans several screens grows phase by phase: `sc1` starts in Phase 4 with the shell and tabs, and each later phase adds the checks for the screen it builds, so `sc1` is complete in Phase 8. `sc5` is written in Phase 6 and gains its dashboard checks (recent activity, marking a follow-up done there) in Phase 8. In Phase 5, `sc2` checks that a row click opens the record's URL; the record pages themselves are checked by `sc3` in Phase 6.
 
-Each phase lists the spec IDs it covers: requirements (R…) and concerns (C1–C24, the numbered list at the top of the spec). Many requirements are built in two steps, the backend rule first and then the screen. "(backend)" or "(UI)" marks a part. A requirement is delivered in the last phase that builds it; the matrix at the end of Proof gives that phase for every ID.
+Each phase lists the spec IDs it covers: requirements (R…) and concerns (C1–C27, the numbered list at the top of the spec). Many requirements are built in two steps, the backend rule first and then the screen. "(backend)" or "(UI)" marks a part. A requirement is delivered in the last phase that builds it; the matrix at the end of Proof gives that phase for every ID.
 
 ### Phase 0: Scaffold and test harness
 
@@ -244,10 +248,11 @@ Paths are relative to `backend/tests/` and mirror `backend/app/`.
 
 | File | Covers |
 |---|---|
+| `test_health.py` | `GET /api/health` answers. |
 | `test_imports.py` | No module in `core/` imports from `crm/` (or any future domain), so the shared core stays domain-free (C20). |
 | `test_startup.py` | Tables created on start; sample data loaded when the database file is new; an existing file with every record deleted is not refilled on restart; `ACCOUNTABLE_DB` respected; data still there from a second app instance on the same file (R1.2, R1.4). |
 | `core/test_validators.py` | Email, website (with `https://` added) and phone accepted and rejected (R5.5). |
-| `crm/test_validation.py` | Required fields per record type, each missing one at a time; the email, website and phone rules applied on each record type; value and probability limits; length limits; an activity with neither contact nor deal rejected; 422 shape with a message per field (R5.2–R5.5, R5.9). |
+| `crm/test_validation.py` | Required fields per record type, each missing one at a time; the email, website and phone rules applied on each record type; value and probability limits, with a message naming both ends; an overlong email refused for its length without running the pattern; length limits; an activity with neither contact nor deal rejected; 422 shape with a message per field (R5.2–R5.5, R5.9). |
 | `crm/test_gaps.py` | A contact or deal with a missing link can be read, moved, have its stage changed and have activities logged and follow-ups marked done, but a full save without the link is rejected (C4, R5.4, R5.6). |
 | `crm/test_dates.py` | `ACCOUNTABLE_NOW` sets the starting moment and the clock runs on from it; without it, today is the local date; late is false on the close date itself and true the day after; overdue the same for follow-ups; closed deals are never late (C11, R3.10). |
 | `crm/test_organizations.py`, `crm/test_contacts.py`, `crm/test_deals.py`, `crm/test_activities.py` | Create, get, list, update, delete; list extras for the R3 table columns (contact count, open deal count, open value, organization and contact names, expected revenue rounded to whole dollars); activities edited and deleted through the API (R3 columns, R6.6). |
@@ -258,6 +263,7 @@ Paths are relative to `backend/tests/` and mirror `backend/app/`.
 | `crm/test_follow_ups.py` | Marking done and undone (R6.8). |
 | `crm/test_search.py` | Case-insensitive, matches anywhere in the name, from one character, at most 5 per kind, context fields present (R8.1, R8.2). |
 | `crm/test_dashboard.py` | On a small known data set: open count, value and expected revenue; won this month and last month; win rate over 12 months, and no win rate when nothing closed in that time; 12 months ending with the current month with zero-filled gaps, for a "today" in December and one in January; funnel values per C7 with Lost left out; follow-ups overdue or due within 14 days, not done, overdue first; recent activity newest first and including stage changes (R10.1–R10.7, C7, C8). |
+| `crm/test_consistency.py` | Figures shown in more than one place agree (expected revenue rounded per deal on deals, the organization page, the board and the dashboard), and endpoints refuse states the UI never makes. |
 | `crm/test_seed.py` | Counts within the R11.2 ranges; every stage and status present; 2 contacts with no organization; 4–5 late deals; a win in each of the last 12 months; follow-ups due soon and overdue; stage changes in date order and before the close date; same data apart from dates for two different "todays"; a reset seen from a second connection while it runs shows either the old data or the new, never missing tables; card positions start by close date, soonest first in open stages and newest first in Won and Lost; reseeding replaces all rows (R1.3, R11.1–R11.3). |
 
 ### Frontend unit tests (Vitest, beside the code in `frontend/src/`)
@@ -267,7 +273,8 @@ Paths are relative to `frontend/src/`.
 | File | Covers |
 |---|---|
 | `imports.test.ts` | No file in `shared/` imports from `features/` or `app/`, and no feature imports from `app/` (C20). |
-| `shared/format.test.ts` | `$48,500`, `$48.5K`, `$1.2M`, zero and large values; `Dec 26, 2026`, Today, Yesterday, Tomorrow (R12.5). |
+| `shared/format.test.ts` | `$48,500`, `$48.5K`, `$1.2M`, zero and large values; `Dec 26, 2026`, Today, Yesterday, Tomorrow (R12.5); a `mailto:` link can't add mail fields. |
+| `shared/api.test.ts` | A record id from the URL is plain digits, or nothing (R4). |
 | `features/deals/stages.test.ts` | Order, usual probabilities, open or closed, colors match the spec (C2). |
 | `styles/contrast.test.ts` | Every text color token on every background it's used on (white, page, badge tints, Midnight, the button fills) meets 4.5:1, or 3:1 where the spec allows large or bold text only (C3, R12.3). |
 | `shared/validators.test.ts` | Email, website and phone rules accept and reject the same examples as `core/test_validators.py` (R5.5). |
@@ -276,7 +283,8 @@ Paths are relative to `frontend/src/`.
 | `features/activities/dealPicker.test.ts` | Main-contact deals first, then open deals at the contact's organization, no duplicates, closed deals at the organization left out (R6.3, C5). |
 | `features/dashboard/headline.test.ts` | Greeting by time of day; "up" and "down"; no comparison when last month had no wins; "nothing is overdue" (R10.0). |
 | `shared/DataTable.test.tsx` | Search filters case-insensitively; sort toggles with the arrow; "8 of 42 contacts" count; empty state (R3.1, R3.2, R3.6, R3.7). |
-| `features/deals/DealForm.test.tsx` | Defaults for a new deal (R5.7); changing the stage replaces the probability, including an earlier edit, and an edit made after the stage change is kept and sent (R5.8, C19); gap fields marked (R5.6); required fields marked and server errors shown next to fields (R5.2); contacts limited to the chosen organization until "Show all contacts" is on (C6); choosing Won or Lost fills in today's close date, which can still be changed before saving (C23); choosing Lost opens the reason dialog, Cancel puts the stage back, and the Lost reason field is editable while the stage is Lost (C24). |
+| `features/deals/DealForm.test.tsx` | Defaults for a new deal (R5.7); changing the stage replaces the probability, including an earlier edit, and an edit made after the stage change is kept and sent (R5.8, C19); gap fields marked (R5.6); required fields marked and server errors shown next to fields (R5.2); contacts limited to the chosen organization until "Show all contacts" is on, and switching it off drops a contact from another organization (C6); the selects show the record's values when the lists arrive after the form opens; choosing Won or Lost fills in today's close date, which can still be changed before saving (C23); choosing Lost opens the reason dialog, Cancel puts the stage back, and the Lost reason field is editable while the stage is Lost (C24). |
+| `features/contacts/ContactForm.test.tsx` | The organization shows when the list arrives after the form opens. |
 | `features/activities/ActivityForm.test.tsx` | Type chosen with three buttons, date and time default to now (R6.1); prefilled from a deal with its main contact, which can be cleared (R6.2); prefilled from a contact with the deal picker (R6.3); can't save with neither contact nor deal (R5.3). |
 | `shared/ui/ConfirmDeleteDialog.test.tsx` | Shows only the lines that apply, with the counts given (R9.1). |
 
@@ -287,8 +295,8 @@ Every test runs through `e2e/fixtures.ts`, so each one also fails on a console e
 | File | Covers |
 |---|---|
 | `sc1-start.spec.ts` | Grows from Phase 4 to Phase 8 (see Order of work). `/` is the dashboard with sample data; every tab shows sample data and the board shows its five columns; the top bar shows the wordmark, the five tabs and the search box, and marks the active tab; no requests beyond localhost (success criterion 1, R1.5, R2.1–R2.3, R7.1). |
-| `sc2-tables.spec.ts` | For each of organizations, contacts and deals: the spec's columns and default sort; "New …" opens the form; create, with a "… saved" toast; find by search; sort by a column both ways; edit; click a row to open its page (the URL; the page's content is checked in `sc3`); delete with the confirmation; every change still there after a reload. Row count reads "8 of 42 …" while filtered; a search with no results shows its message. Deals: stage filter defaults to All open; a late deal shows the Late badge; a deal with no organization shows "No organization". Money in `$48,500` form. The delete dialog's lines and counts match the linked records. Search and sort state survive a reload. Running the seed restores the sample data (success criterion 2, R1.3, R1.4, R3.1–R3.7, R3.9–R3.11, R5.1, R9.1, R9.2, R12.5). |
-| `sc3-links-search-validation.spec.ts` | Contact status filter with counts, combined with search. Organization page: details, website opens in a new tab, open figures, contacts and deals lists, "New contact" and "New deal" fill in the organization, the combined timeline. Contact page: `mailto:` link, organization link or gap, their deals. Deal page: "Expected close" or "Closed", lost reason, Late badge. Edit and Delete on each page; after a delete the app returns to the table with no console error. A record page survives a refresh and the back button returns to it. Global search finds an organization, a contact and a deal, shows each one's context, opens each and clears the box; "No matches". Saving with each required field empty, or with a bad email, website or phone, shows the field's message; a record with a gap must be filled before saving, while quick changes on it still work; the deal form's "Show all contacts" switch (success criterion 3, R2.2, R2.4, R3.8, R4.1–R4.4, R5.2, R5.3, R5.5, R5.6, R8.1–R8.3, C4, C6). |
+| `sc2-tables.spec.ts` | For each of organizations, contacts and deals: the spec's columns and default sort; "New …" opens the form; create, with a "… saved" toast; find by search; sort by a column both ways; edit; click a row to open its page (the URL; the page's content is checked in `sc3`); delete with the confirmation; every change still there after a reload. Row count reads "8 of 42 …" while filtered; a search with no results shows its message. Contacts: status filter with counts, combined with search. Deals: stage filter defaults to All open; a late deal shows the Late badge; a deal with no organization shows "No organization". Money in `$48,500` form. The delete dialog's lines and counts match the linked records. Search and sort state survive a reload. Running the seed restores the sample data (success criterion 2, R1.3, R1.4, R3.1–R3.11, R5.1, R9.1, R9.2, R12.5). |
+| `sc3-links-search-validation.spec.ts` | Organization page: details, website opens in a new tab, open figures, contacts and deals lists, "New contact" and "New deal" fill in the organization, the combined timeline. Contact page: `mailto:` link, organization link or gap, their deals. Deal page: "Expected close" or "Closed", lost reason, Late badge. Edit and Delete on each page; after a delete the app returns to the table with no console error. A record page survives a refresh and the back button returns to it. Global search finds an organization, a contact and a deal, shows each one's context, opens each and clears the box; "No matches". Saving with each required field empty, or with a bad email, website or phone, shows the field's message; a record with a gap must be filled before saving, while quick changes on it still work; the deal form's "Show all contacts" switch (success criterion 3, R2.2, R2.4, R4.1–R4.4, R5.2, R5.3, R5.5, R5.6, R8.1–R8.3, C4, C6). |
 | `sc4-pipeline.spec.ts` | Cards show their fields; clicking one opens the deal. Drag a card to another open column: stage and probability change on the board and in the deals table, column and board totals update at once. Drag within a column, higher and lower, then reload: the order holds. Drag within the Won section: the order holds after a reload. Drag to Won: close date becomes today. Drag to Lost: reason dialog; Mark as lost with a reason shows it on the card and the deal page; Cancel puts the card back. Lost from the deal edit form: Cancel leaves the form open with the stage unchanged. Won from the edit form fills in today's close date in the form; Lost from the edit form asks for the reason, which shows on the deal page and can be edited later in the form. The deal page's stage selector moves a deal the way a drag does. Reopening a won deal keeps its close date and clears any lost reason. A move the server rejects (forced with `page.route`) puts the card back and shows the error. Two quick drags in a row, the second before the first is saved, both stick. A stage change from the deal page puts the card at the top of its new column. The Closed column says "last 90 days" and shows no older deals; its header and sections show the won and lost values and counts. Add a deal from a column: it starts at that stage, with that stage's probability and a close date 30 days out, at the top. Late deals show the Late badge (success criterion 4, R4.3, R5.7, R7.1–R7.8, C9, C13, C16, C21, C23, C24). |
 | `sc5-activities.spec.ts` | Written in Phase 6; its dashboard checks are added in Phase 8. Log an activity with a follow-up from a deal: type buttons, the contact is prefilled; it appears newest first on the deal, the contact and the organization timelines, once only on the organization's. Log from a contact and pick one of the offered deals. An overdue follow-up is marked. Edit an activity; delete one, which asks first. A stage change appears on the deal's and organization's timelines with no edit or delete controls, and in recent activity. Mark a follow-up done on the dashboard and it disappears; unmark it from the timeline (success criterion 5, R6.1–R6.8, C5). |
 | `sc6-dashboard.spec.ts` | Summary sentence and date; headline tiles match figures computed from the seeded data for the fixed "today"; the line chart, bar chart and funnel show the seeded figures, the funnel counting per C7; tooltips show month and exact figures; follow-ups show the first five overdue-first, and "Show all N" expands the list; recent activity shows five entries newest first. Marking a deal Won raises "Won this month" and the line chart's last point; a new follow-up appears in the follow-ups panel (success criterion 6, R6.7, R6.8, R10.0–R10.8, C7, C8, C17). |
@@ -335,7 +343,7 @@ Every requirement and concern in the spec, the phase that delivers it, and the t
 | R3.5 | All rows, no pagination, no visible delay | P5 → P9 | `sc7` |
 | R3.6 | Row count | P5 | `DataTable.test`, `sc2` |
 | R3.7 | Empty and no-results states | P5 | `DataTable.test`, `sc2` |
-| R3.8 | Contact status filter with counts | P5 | `sc3` |
+| R3.8 | Contact status filter with counts | P5 | `sc2` |
 | R3.9 | Deal stage filter | P5 | `sc2` |
 | R3.10 | Late badge in the deals table | P5 | `test_dates`, `sc2` |
 | R3.11 | Missing links shown as muted text | P5 | `sc2` |
@@ -378,6 +386,7 @@ Every requirement and concern in the spec, the phase that delivers it, and the t
 | R10.1 | Four headline tiles | P2 → P8 | `test_dashboard`, `sc6` |
 | R10.2 | Revenue won line chart | P2 → P8 | `test_dashboard`, `sc6` |
 | R10.3 | Deals won and lost bar chart | P2 → P8 | `test_dashboard`, `sc6` |
+| R10.3a | A closed deal dated after today counts this month | P8 (fourth review) | `test_dashboard` |
 | R10.4 | Pipeline funnel | P2 → P8 | `test_dashboard`, `sc6` |
 | R10.5 | Follow-ups panel | P2 → P8 | `test_dashboard`, `sc6` |
 | R10.6 | Recent activity | P2 → P8 | `test_dashboard`, `sc6` |
@@ -415,3 +424,6 @@ Every requirement and concern in the spec, the phase that delivers it, and the t
 | C22 | Moving cards on the board with the keyboard | P7 | `sc7`, manual (P9) |
 | C23 | The form fills today's close date for Won or Lost | P2 → P5 | `test_pipeline`, `DealForm.test`, `sc4` |
 | C24 | Choosing Lost in the deal form | P2 → P6 | `test_pipeline`, `DealForm.test`, `sc4` |
+| C25 | Phone numbers need 7 digits | P2 → P4 (fourth review) | `test_validators`, `validators.test` |
+| C26 | A closed deal dated after today | P8 (fourth review) | `test_dashboard` |
+| C27 | Compact money outside charts and tiles | P7, P8 (fourth review) | `format.test`, `sc6`, manual (P9) for cards |

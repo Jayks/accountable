@@ -1,5 +1,5 @@
 import examples from "../../../test-data/validation-examples.json";
-import { emailField, isEmail, isPhone, isWebsite, phoneField, websiteField } from "./validators";
+import { emailField, isEmail, isPhone, isWebsite, phoneField, requiredText, websiteField, wholeNumber } from "./validators";
 
 // The same examples as backend/tests/core/test_validators.py.
 
@@ -38,4 +38,29 @@ test("optional website and phone may be blank", () => {
 test("messages say what is wrong", () => {
   expect(emailField().safeParse("").error?.issues[0].message).toBe("This field is required");
   expect(emailField().safeParse("nope").error?.issues[0].message).toBe("Enter an email address");
+});
+
+test("the website limit counts the https:// the backend adds", () => {
+  const domain = (n: number) => `acme.com/${"a".repeat(n - "acme.com/".length)}`;
+  expect(websiteField().safeParse(domain(232)).success).toBe(true); // 240 with https://
+  expect(websiteField().safeParse(domain(233)).error?.issues[0].message).toBe("Keep it to 240 characters or fewer");
+  expect(websiteField().safeParse(`https://${domain(232)}`).success).toBe(true);
+});
+
+test("text limits count characters, not UTF-16 units, as the backend does", () => {
+  expect(requiredText(120).safeParse("😀".repeat(120)).success).toBe(true);
+  expect(requiredText(120).safeParse("😀".repeat(121)).success).toBe(false);
+});
+
+test("whole numbers are plain digits, not JavaScript number syntax", () => {
+  const field = wholeNumber(0, 100_000_000);
+  for (const text of ["1e6", "0x10", "1.0", "1_000", "Infinity"]) expect(field.safeParse(text).success).toBe(false);
+  expect(field.safeParse(" 5000 ").data).toBe(5000);
+  expect(field.safeParse(5000).data).toBe(5000);
+});
+
+test("the email limit counts characters, as the backend does", () => {
+  const email = (n: number) => `${"😀".repeat(n - "@b.co".length)}@b.co`;
+  expect(emailField().safeParse(email(254)).success).toBe(true);
+  expect(emailField().safeParse(email(255)).success).toBe(false);
 });

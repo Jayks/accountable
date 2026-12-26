@@ -104,8 +104,7 @@ def test_stage_changes_are_in_order_and_not_after_the_close_date(data):
         times = [c["changed_at"] for c in chain]
         assert times == sorted(times) and len(set(times)) == len(times)
         assert deal["created_at"] <= times[0]
-        if not stages.is_open(deal["stage"]):
-            assert times[-1].date() <= deal["close_date"]
+        assert times[-1].date() <= deal["close_date"], deal  # open late deals too (R11.2)
         if deal["stage"] == "lost":
             assert chain[-1]["lost_reason"] == deal["lost_reason"]
 
@@ -173,3 +172,43 @@ def test_a_reset_seen_from_a_second_connection_never_shows_missing_tables(db_fil
         stop.set()
         thread.join()
     assert errors == [] and seen and set(seen) == {16}
+
+
+@pytest.mark.parametrize("start", [date(2026, 1, 1), date(2027, 1, 1)], ids=["2026", "2027"])
+def test_no_stage_change_comes_after_a_close_date_on_any_day(start):
+    for offset in range(0, 365, 3):
+        today = start + timedelta(days=offset)
+        built = seed.build(today, datetime.combine(today, datetime.min.time()).replace(hour=12))
+        close = {d["id"]: d["close_date"] for d in built["deals"]}
+        late = [c for c in built["stage_changes"] if c["changed_at"].date() > close[c["deal_id"]]]
+        assert late == [], today
+
+
+def ordering_problems(built: dict) -> list[str]:
+    """Anything that refers to a record from before that record existed."""
+    orgs = {r["id"]: r["created_at"] for r in built["organizations"]}
+    people = {r["id"]: r["created_at"] for r in built["contacts"]}
+    deal_at = {r["id"]: r["created_at"] for r in built["deals"]}
+    problems = [f"contact {c['id']}" for c in built["contacts"] if c["organization_id"] and c["created_at"] < orgs[c["organization_id"]]]
+    for d in built["deals"]:
+        if d["organization_id"] and d["created_at"] < orgs[d["organization_id"]]:
+            problems.append(f"deal {d['id']} before its organization")
+        if d["contact_id"] and d["created_at"] < people[d["contact_id"]]:
+            problems.append(f"deal {d['id']} before its contact")
+    for c in built["stage_changes"]:
+        if c["changed_at"] < deal_at[c["deal_id"]]:
+            problems.append(f"stage change {c['id']} before its deal")
+    for a in built["activities"]:
+        if a["contact_id"] and a["occurred_at"] < people[a["contact_id"]]:
+            problems.append(f"activity {a['id']} before its contact")
+        if a["deal_id"] and a["occurred_at"] < deal_at[a["deal_id"]]:
+            problems.append(f"activity {a['id']} before its deal")
+    return problems
+
+
+@pytest.mark.parametrize("start", [date(2026, 1, 1), date(2027, 1, 1)], ids=["2026", "2027"])
+def test_nothing_refers_to_a_record_from_before_it_existed(start):
+    for offset in range(0, 365, 15):
+        today = start + timedelta(days=offset)
+        built = seed.build(today, datetime.combine(today, datetime.min.time()).replace(hour=12))
+        assert ordering_problems(built) == [], today

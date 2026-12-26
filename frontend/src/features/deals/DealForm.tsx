@@ -78,6 +78,33 @@ export function DealForm({ open, onOpenChange, deal, defaults, onSaved }: Props)
   const contactsAt = (org: string | number) => (contacts.data ?? []).filter((c) => String(c.organization_id) === String(org));
   const contactOptions = showAll ? (contacts.data ?? []) : organizationId === "" ? [] : contactsAt(organizationId);
 
+  // A main contact at another organization: show everyone once the contacts list arrives, if it came late.
+  useEffect(() => {
+    if (!open || !deal || !contacts.data) return;
+    const contact = contacts.data.find((c) => String(c.id) === String(getValues("contact_id")));
+    if (contact && contact.organization_id !== Number(getValues("organization_id"))) setShowAll(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, deal, !!contacts.data]);
+
+  // A select can only show a value it has an option for, so put the values back whenever the options change.
+  const orgOptionKey = (organizations.data ?? []).map((o) => o.id).join(",");
+  const contactOptionKey = contactOptions.map((c) => c.id).join(",");
+  useEffect(() => {
+    if (!open) return;
+    setValue("organization_id", getValues("organization_id"));
+    setValue("contact_id", getValues("contact_id"));
+  }, [open, orgOptionKey, contactOptionKey, setValue, getValues]);
+
+  /** Switching "Show all contacts" off drops a chosen contact who isn't at the deal's organization. */
+  const onShowAllChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const next = event.target.checked;
+    setShowAll(next);
+    const current = getValues("contact_id");
+    if (!next && current !== "" && !contactsAt(getValues("organization_id")).some((c) => String(c.id) === String(current))) {
+      setValue("contact_id", "");
+    }
+  };
+
   const orgField = register("organization_id");
   const stageField = register("stage");
 
@@ -152,7 +179,7 @@ export function DealForm({ open, onOpenChange, deal, defaults, onSaved }: Props)
               </Field>
             </div>
             <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: -8, fontSize: 13 }}>
-              <input type="checkbox" role="switch" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+              <input type="checkbox" role="switch" checked={showAll} onChange={onShowAllChange} />
               Show all contacts
             </label>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>

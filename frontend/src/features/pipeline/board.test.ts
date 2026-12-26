@@ -1,5 +1,5 @@
 import type { Deal } from "../deals/api";
-import { barShare, columnsOf, dropIndex, expectedRevenue, moveCard, openTotals, totalsOf } from "./board";
+import { barShare, columnsOf, dropIndex, expectedRevenue, moveCard, moveTracker, openTotals, rollbackMove, totalsOf } from "./board";
 
 const TODAY = "2026-12-26";
 let n = 0;
@@ -116,4 +116,53 @@ describe("dropIndex", () => {
 it("expected revenue rounds half up", () => {
   expect(expectedRevenue(1005, 50)).toBe(503);
   expect(expectedRevenue(10000, 25)).toBe(2500);
+});
+
+describe("rollbackMove", () => {
+  const byId = (deals: Deal[]) => [...deals].sort((a, b) => a.id - b.id);
+
+  it("restores the old state after a failed move between columns", () => {
+    const a = deal("new", 0); const b = deal("new", 1, { probability: 40, expected_revenue: 4000 }); const c = deal("new", 2);
+    const q = deal("qualified", 0);
+    const before = [a, b, c, q];
+    const moved = moveCard(before, b.id, "qualified", 0, TODAY);
+    expect(byId(rollbackMove(moved, before, b.id, TODAY))).toEqual(byId(before));
+  });
+
+  it("restores a card moved into Lost, with its own probability, close date and no reason", () => {
+    const a = deal("negotiation", 0, { probability: 70, expected_revenue: 7000, close_date: "2026-12-01", late: true });
+    const before = [a, deal("negotiation", 1)];
+    const moved = moveCard(before, a.id, "lost", 0, TODAY, "Price");
+    expect(byId(rollbackMove(moved, before, a.id, TODAY))).toEqual(byId(before));
+  });
+
+  it("keeps a later move that is still pending", () => {
+    const a = deal("new", 0); const b = deal("new", 1); const p = deal("proposal", 0);
+    const start = [a, b, p];
+    const afterFirst = moveCard(start, a.id, "proposal", 1, TODAY); // fails
+    const afterSecond = moveCard(afterFirst, b.id, "qualified", 0, TODAY); // still pending
+    const rolled = rollbackMove(afterSecond, start, a.id, TODAY);
+    const c = columnsOf(rolled, TODAY);
+    expect(ids(c.new)).toEqual([a.id]);
+    expect(ids(c.qualified)).toEqual([b.id]);
+    expect(ids(c.proposal)).toEqual([p.id]);
+  });
+
+  it("does nothing when the card has gone", () => {
+    const a = deal("new", 0);
+    expect(rollbackMove([], [a], a.id, TODAY)).toEqual([]);
+  });
+});
+
+describe("moveTracker", () => {
+  it("knows when a card has moved again since a move started", () => {
+    const moves = moveTracker();
+    const first = moves.start(1);
+    const other = moves.start(2);
+    expect(moves.isLatest(1, first)).toBe(true); // another card's move doesn't count
+    const second = moves.start(1);
+    expect(moves.isLatest(1, first)).toBe(false); // so a failed first move leaves card 1 alone
+    expect(moves.isLatest(1, second)).toBe(true);
+    expect(moves.isLatest(2, other)).toBe(true);
+  });
 });

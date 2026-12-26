@@ -27,7 +27,9 @@ export function GlobalSearch() {
   }, [text]);
 
   const search = useSearch(query);
-  const data = query === text.trim() ? search.data : undefined;
+  const current = query === text.trim();
+  const data = current ? search.data : undefined;
+  const failed = current && search.isError;
 
   const groups: Group[] = data
     ? [
@@ -125,7 +127,8 @@ export function GlobalSearch() {
           aria-label="Search results"
         >
           <div ref={results}>
-            {!data && <p className={styles.none}>Searching…</p>}
+            {failed && <p className={styles.none}>Search isn't working right now. Try again.</p>}
+            {!data && !failed && <p className={styles.none}>Searching…</p>}
             {data && groups.length === 0 && <p className={styles.none}>No matches</p>}
             {groups.map((group) => (
               <section key={group.title} aria-label={group.title}>

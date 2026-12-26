@@ -186,7 +186,8 @@ def build(today: date, now: datetime, seed: int = SEED) -> dict[str, list[dict]]
         steps = list(zip(path, path[1:]))
         step_dates: list[date] = []
         if steps:
-            last = close if stage in ("won", "lost") else days_ago(rint(1, 35))
+            # Closed deals end on their close date; open ones moved recently, but never after a (late) close date.
+            last = close if stage in ("won", "lost") else min(days_ago(rint(1, 35)), close)
             for _ in steps:
                 step_dates.append(last)
                 last = last - timedelta(days=rint(3, 25))
@@ -290,6 +291,8 @@ def build(today: date, now: datetime, seed: int = SEED) -> dict[str, list[dict]]
     for n, a in enumerate(activity_rows, start=1):
         a["id"] = n
 
+    _created_before_what_needs_them(org_rows, contact_rows, deal_rows, activity_rows)
+
     for row in org_rows:
         del row["_slug"]
     return {
@@ -299,6 +302,37 @@ def build(today: date, now: datetime, seed: int = SEED) -> dict[str, list[dict]]
         "stage_changes": change_rows,
         "activities": activity_rows,
     }
+
+
+def _created_before_what_needs_them(org_rows: list[dict], contact_rows: list[dict], deal_rows: list[dict], activity_rows: list[dict]) -> None:
+    """Make every record exist before anything that refers to it.
+
+    Creation times are drawn separately, so a deal could predate its organization, or an activity
+    its contact. Parents are moved earlier, not children later: the children's dates carry the
+    stage history and the dashboard figures. No random numbers are drawn here.
+    """
+    margin = timedelta(hours=1)
+    orgs = {r["id"]: r for r in org_rows}
+    people = {r["id"]: r for r in contact_rows}
+    deal_by_id = {r["id"]: r for r in deal_rows}
+
+    def before(row: dict, when: datetime) -> None:
+        if row["created_at"] >= when:
+            row["created_at"] = row["updated_at"] = when - margin
+
+    for a in activity_rows:
+        if a["contact_id"]:
+            before(people[a["contact_id"]], a["occurred_at"])
+        if a["deal_id"]:
+            before(deal_by_id[a["deal_id"]], a["occurred_at"])
+    for d in deal_rows:
+        if d["contact_id"]:
+            before(people[d["contact_id"]], d["created_at"])
+        if d["organization_id"]:
+            before(orgs[d["organization_id"]], d["created_at"])
+    for c in contact_rows:
+        if c["organization_id"]:
+            before(orgs[c["organization_id"]], c["created_at"])
 
 
 def load(conn: Connection) -> None:

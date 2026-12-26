@@ -23,10 +23,12 @@ const EXISTING: Deal = {
 
 let sent: { method: string; url: string; body: Record<string, unknown> }[] = [];
 let failWith: { status: number; body: unknown } | null = null;
+let listsArrive: Promise<void> = Promise.resolve();
 
 beforeEach(() => {
   sent = [];
   failWith = null;
+  listsArrive = Promise.resolve();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 26, 12, 0)); // Dec 26, 2026
   vi.stubGlobal(
@@ -37,8 +39,8 @@ beforeEach(() => {
         sent.push({ method: init.method, url, body: JSON.parse(String(init.body)) });
         return failWith ? json(failWith.body, failWith.status) : json({ ...EXISTING, id: 99 }, 201);
       }
-      if (url === "/api/organizations") return json(ORGS);
-      if (url === "/api/contacts") return json(CONTACTS);
+      if (url === "/api/organizations") return listsArrive.then(() => json(ORGS));
+      if (url === "/api/contacts") return listsArrive.then(() => json(CONTACTS));
       return json([]);
     }),
   );
@@ -210,4 +212,37 @@ test("an existing lost deal shows its reason, editable", async () => {
   await user.clear(field("Lost reason"));
   await user.type(field("Lost reason"), "Timing");
   expect(field("Lost reason")).toHaveValue("Timing");
+});
+
+test("switching 'Show all contacts' off drops a contact from another organization", async () => {
+  const { user } = setup({ defaults: { organization_id: 1 } });
+  await waitForOptions();
+  await user.type(field("Name"), "Cross deal");
+  await user.click(screen.getByRole("switch", { name: "Show all contacts" }));
+  await user.selectOptions(field("Main contact"), "Cy Carter");
+  await user.click(screen.getByRole("switch", { name: "Show all contacts" }));
+  expect(field("Main contact")).toHaveValue("");
+  await user.type(field("Value"), "100");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("This field is required")).toBeInTheDocument();
+  expect(sent).toHaveLength(0);
+});
+
+test("switching 'Show all contacts' off keeps a contact at the deal's organization", async () => {
+  const { user } = setup({ deal: EXISTING });
+  await waitForOptions();
+  await user.click(screen.getByRole("switch", { name: "Show all contacts" }));
+  await user.click(screen.getByRole("switch", { name: "Show all contacts" }));
+  expect(field("Main contact")).toHaveValue("10");
+});
+
+test("the selects show the deal's values when the lists arrive after the form opens", async () => {
+  let release!: () => void;
+  listsArrive = new Promise((resolve) => (release = resolve));
+  setup({ deal: { ...EXISTING, contact_id: 12, contact_name: "Cy Carter" } });
+  release();
+  await waitForOptions();
+  await waitFor(() => expect(field("Main contact")).toHaveValue("12"));
+  expect(field("Organization")).toHaveValue("1");
+  expect(screen.getByRole("switch", { name: "Show all contacts" })).toBeChecked();
 });

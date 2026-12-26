@@ -270,6 +270,15 @@ test.describe("other ways to change a stage", () => {
     await expectToast(page, "Deal saved");
     await expect(page.getByText("Chose a competitor").first()).toBeVisible();
     expect(await getDeal(request, deal.id)).toMatchObject({ stage: "lost", lost_reason: "Chose a competitor" });
+
+    // Later, the reason can be changed in the form.
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(dialog(page).getByLabel("Lost reason")).toHaveValue("Chose a competitor");
+    await dialog(page).getByLabel("Lost reason").fill("Budget moved to next year");
+    await dialog(page).getByRole("button", { name: "Save" }).click();
+    await expectToast(page, "Deal saved");
+    await expect(page.getByText("Budget moved to next year").first()).toBeVisible();
+    expect(await getDeal(request, deal.id)).toMatchObject({ stage: "lost", lost_reason: "Budget moved to next year" });
   });
 });
 

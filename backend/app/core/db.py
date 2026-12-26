@@ -19,6 +19,10 @@ metadata = MetaData()
 BUSY_TIMEOUT_SECONDS = 5
 
 
+def _lower(value):
+    return value.lower() if isinstance(value, str) else value
+
+
 def make_engine(path: Path | str) -> Engine:
     engine = create_engine(f"sqlite:///{path}", connect_args={"timeout": BUSY_TIMEOUT_SECONDS})
 
@@ -28,6 +32,8 @@ def make_engine(path: Path | str) -> Engine:
         dbapi_connection.execute("PRAGMA foreign_keys=ON")
         dbapi_connection.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_SECONDS * 1000}")
         dbapi_connection.execute("PRAGMA journal_mode=WAL")
+        # SQLite's own lower() leaves non-ASCII letters alone; search needs "École" to match "éco".
+        dbapi_connection.create_function("unicode_lower", 1, _lower, deterministic=True)
 
     @event.listens_for(engine, "begin")
     def on_begin(conn):

@@ -26,14 +26,18 @@ def _month_key(d: date) -> str:
 
 
 def _months(conn: Connection, today: date) -> list[dict]:
-    """12 months ending with the current one, zero-filled."""
+    """12 months ending with the current one, zero-filled.
+
+    A closed deal counts in the month it closed. The form can save a Won or Lost deal with a close
+    date after today (concern 23); it has already closed, so it counts in the current month.
+    """
     buckets = {}
     for back in range(11, -1, -1):
         key = _month_key(_month_start(today, back))
         buckets[key] = {"month": key, "won_count": 0, "won_value": 0, "lost_count": 0}
     rows = conn.execute(select(deals.c.stage, deals.c.value, deals.c.close_date).where(deals.c.stage.in_(stages.CLOSED_KEYS))).all()
     for r in rows:
-        bucket = buckets.get(_month_key(r.close_date))
+        bucket = buckets.get(_month_key(min(r.close_date, today)))
         if bucket is None:
             continue
         if r.stage == "won":
@@ -96,7 +100,7 @@ def dashboard(conn: Conn) -> dict:
         "open": {
             "count": len(open_deals),
             "value": sum(d.value for d in open_deals),
-            "expected": (sum(d.value * d.probability for d in open_deals) + 50) // 100,
+            "expected": sum(stages.expected(d.value, d.probability) for d in open_deals),
             "late_count": sum(1 for d in open_deals if d.close_date < today),
             "by_stage": [
                 {

@@ -25,7 +25,7 @@ type Props = {
 export function ContactForm({ open, onOpenChange, contact, organizationId, onSaved }: Props) {
   const save = useSaveContact();
   const organizations = useOrganizations();
-  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<ContactValues>({
+  const { register, handleSubmit, reset, setError, setValue, getValues, formState: { errors } } = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: blank,
   });
@@ -45,6 +45,13 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
         : { ...blank, organization_id: organizationId ?? "" },
     );
   }, [open, contact, organizationId, reset]);
+
+  // A select can only show a value it has an option for, so put the organization back once the list arrives.
+  const orgOptionKey = (organizations.data ?? []).map((o) => o.id).join(",");
+  useEffect(() => {
+    if (!open) return;
+    setValue("organization_id", getValues("organization_id"));
+  }, [open, orgOptionKey, setValue, getValues]);
 
   const submit = handleSubmit(async (values) => {
     try {

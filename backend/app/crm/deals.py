@@ -9,15 +9,15 @@ from typing import Annotated
 
 from backend.app.core import clock
 from backend.app.core.db import Conn
-from backend.app.core.validators import Name, OptText
+from backend.app.core.validators import Name, OptText, whole_number
 from backend.app.crm import deleting, pipeline, stages, timelines
 from backend.app.crm.records import get_or_404, require_exists
 from backend.app.crm.tables import contacts, deals, organizations
 
 router = APIRouter(prefix="/deals", tags=["deals"])
 
-Value = Annotated[int, Field(ge=0, le=100_000_000)]
-Probability = Annotated[int, Field(ge=0, le=100)]
+Value = whole_number(0, 100_000_000)
+Probability = whole_number(0, 100)
 
 
 class DealIn(BaseModel):

@@ -1,7 +1,9 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, inspect, select
 
 from backend.app.core.db import make_engine
+from backend.app.crm import seed
 from backend.app.crm.tables import organizations
 from backend.app.main import create_app
 
@@ -66,3 +68,24 @@ def test_an_existing_file_with_every_record_deleted_is_not_refilled_on_restart(n
         assert counts(c) == {"organizations": 0, "contacts": 0, "deals": 0}
     with TestClient(create_app()) as again:
         assert counts(again) == {"organizations": 0, "contacts": 0, "deals": 0}
+
+
+def test_a_failed_first_seed_leaves_no_file_behind(new_db_path, monkeypatch):
+    def broken(_conn):
+        raise RuntimeError("seed failed")
+
+    monkeypatch.setattr(seed, "load", broken)
+    with pytest.raises(RuntimeError):
+        with TestClient(create_app()):
+            pass
+    assert not new_db_path.exists()
+    monkeypatch.undo()
+    monkeypatch.setenv("ACCOUNTABLE_DB", str(new_db_path))
+    with TestClient(create_app()) as c:
+        assert counts(c) == {"organizations": 16, "contacts": 50, "deals": 45}
+
+
+def test_requests_for_another_host_are_refused(client):
+    assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 400
+    assert client.get("/api/health", headers={"host": "localhost:8000"}).status_code == 200
+    assert client.get("/api/health", headers={"host": "127.0.0.1:5173"}).status_code == 200

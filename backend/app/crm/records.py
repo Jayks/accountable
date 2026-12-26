@@ -6,14 +6,22 @@ from sqlalchemy import Connection, Table, select
 from backend.app.core.errors import FieldError
 
 
+# SQLite's INTEGER is 64-bit signed: an ID outside that range can't exist, and binding it would overflow.
+MAX_ID = 2**63 - 1
+
+SINGULAR = {"organizations": "Organization", "contacts": "Contact", "deals": "Deal", "activities": "Activity"}
+
+
 def find(conn: Connection, table: Table, record_id: int):
+    if not -MAX_ID - 1 <= record_id <= MAX_ID:
+        return None
     return conn.execute(select(table).where(table.c.id == record_id)).first()
 
 
 def get_or_404(conn: Connection, table: Table, record_id: int):
     row = find(conn, table, record_id)
     if row is None:
-        raise HTTPException(status_code=404, detail=f"{table.name.rstrip('s').capitalize()} not found")
+        raise HTTPException(status_code=404, detail=f"{SINGULAR[table.name]} not found")
     return row
 
 

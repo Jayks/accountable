@@ -163,4 +163,12 @@ test.describe("on the dashboard", () => {
     await page.goto("/");
     await expect(page.getByText(/Moved from .* to Negotiation/).first()).toBeVisible();
   });
+
+  test("a move to Lost shows its reason in recent activity", async ({ page, request }) => {
+    const deal = await fixture(request);
+    await apiSend(request, "post", `/deals/${deal.id}/move`, { stage: "lost", index: 0, lost_reason: "Went with a rival" });
+    await page.goto("/");
+    const recent = page.getByRole("list").filter({ hasText: /Moved from .* to Lost/ });
+    await expect(recent.getByText("Reason: Went with a rival")).toBeVisible();
+  });
 });

@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { api, queryClient, refetchAfterChange } from "./api";
+import { ApiError, api, queryClient, refetchAfterChange } from "./api";
 import { ConfirmDeleteDialog, type DeletePreview } from "./ui/ConfirmDeleteDialog";
 
 type Props = {
@@ -34,6 +34,12 @@ export function DeleteDialog({ kind, resource, record, onClose, onDeleted }: Pro
     onError: () => toast.error(`Couldn't delete the ${kind}. Try again.`),
   });
 
+  const error = !preview.isError
+    ? null
+    : preview.error instanceof ApiError && preview.error.status === 404
+      ? `This ${kind} no longer exists. Close this and refresh the page.`
+      : `Couldn't check what deleting this ${kind} affects. Close this and try again.`;
+
   return (
     <ConfirmDeleteDialog
       open={!!record}
@@ -41,6 +47,7 @@ export function DeleteDialog({ kind, resource, record, onClose, onDeleted }: Pro
       kind={kind}
       name={record?.name ?? ""}
       preview={preview.data}
+      error={error}
       busy={remove.isPending}
       onConfirm={() => record && remove.mutate(record.id)}
     />

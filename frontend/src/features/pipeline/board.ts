@@ -84,6 +84,41 @@ export function moveCard(deals: Deal[], id: number, stage: StageKey, index: numb
 }
 
 /**
+ * Undo one failed move (R7.3): put card `id` back as it was in `before`, the deals as they stood
+ * just before that move, at the same place among the cards on show in its old column. Other cards'
+ * moves made since are kept, so a second move still waiting on the server doesn't snap back. Don't
+ * call it when the same card has moved again since (see `moveTracker`).
+ */
+export function rollbackMove(deals: Deal[], before: Deal[], id: number, today: string): Deal[] {
+  const original = before.find((d) => d.id === id);
+  if (!original || !deals.some((d) => d.id === id)) return deals;
+  const oldShown = before.filter((d) => d.stage === original.stage && isShown(d, today)).sort(byPosition);
+  const index = Math.max(0, oldShown.findIndex((d) => d.id === id));
+  return moveCard(deals, id, original.stage, index, today).map((d) => (d.id === id ? { ...original, position: d.position } : d));
+}
+
+/**
+ * Remembers each card's latest move, so a failed move only rolls its card back when no later move
+ * of that same card is waiting: the later move then decides where it ends up, and the refetch after
+ * the last move settles shows the server's answer.
+ */
+export function moveTracker() {
+  let count = 0;
+  const latest = new Map<number, number>();
+  return {
+    /** Call when a move starts; keep the number it returns. */
+    start(id: number): number {
+      latest.set(id, ++count);
+      return count;
+    },
+    /** True when `move` is still the newest move of card `id`. */
+    isLatest(id: number, move: number): boolean {
+      return latest.get(id) === move;
+    },
+  };
+}
+
+/**
  * Where a dropped card lands, as an index among the cards on show in the target.
  * `overId` is the card dropped on, or null for the empty part of a column (the end).
  * In its own column it takes the slot of the card it is dropped on, as a sortable list does;

@@ -42,3 +42,11 @@ def test_delete_removes_the_organization(client, make):
     org = make.org()
     assert client.delete(f"/api/organizations/{org['id']}").status_code == 204
     assert client.get(f"/api/organizations/{org['id']}").status_code == 404
+
+
+def test_open_expected_is_the_sum_of_the_deals_rounded_expected_revenue(client, make):
+    org = make.org()
+    make.deal(org=org, value=1010, probability=50)  # 505
+    make.deal(org=org, value=1001, probability=50)  # 500.5 rounds half up to 501
+    detail = client.get(f"/api/organizations/{org['id']}").json()
+    assert detail["open_expected"] == 1006

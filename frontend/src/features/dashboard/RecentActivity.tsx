@@ -27,6 +27,7 @@ export function RecentActivity({ entries }: { entries: TimelineEntry[] }) {
             </span>
             <div className={styles.recentWhen}>{formatDateTime(e.at)}</div>
             <div className={styles.recentText}>{text}</div>
+            {e.kind === "stage_change" && e.lost_reason && <div className={styles.recentReason}>Reason: {e.lost_reason}</div>}
             <div className={styles.recentLinks}>
               {to && e.deal ? <Link to={to}>{e.deal.name}</Link> : to && e.contact ? <Link to={to}>{e.contact.name}</Link> : null}
               {e.organization && <Link to={`/organizations/${e.organization.id}`}>{e.organization.name}</Link>}

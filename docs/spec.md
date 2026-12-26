@@ -30,6 +30,9 @@ These are the gaps, conflicts and risks found while writing the spec. Each one w
 22. **Using the board with a keyboard.** R12.3 asks for everything to work with a keyboard, which includes the board. *Decided (from the plan review, 2026-12-26):* dnd-kit's keyboard support is switched on, so a focused card can be picked up with Space or Enter, moved with the arrow keys between and within columns and sections, dropped with Space or Enter, and put back with Escape. The deal page's stage selector stays a second keyboard path for changing a stage.
 23. **The close date when the deal form moves a deal to Won or Lost.** R7.5 sets the close date to today on Won or Lost, but the edit form also sends a close date, so the backend can't tell whether the user meant the old date or typed a new one. *Decided (from the plan review, 2026-12-26):* the same rule as concern 19. When the stage in the form changes to Won or Lost, the form fills in today's date, which the user can still change before saving; `PUT /api/deals/{id}` saves the close date it's sent. A drag and the stage selector always set today.
 24. **Choosing Lost in the deal form.** Concerns 9 and 23 left open when the reason is asked for and where it's kept. *Decided (from the plan review, 2026-12-26):* the reason dialog opens as soon as Lost is chosen in the form's stage field. "Mark as lost" sets the stage and fills the form's Lost reason field; Cancel puts the stage field back. While the stage is Lost, the form shows the Lost reason field, so an existing reason can be edited. `PUT /api/deals/{id}` carries `lost_reason`, which is saved only when the stage is Lost and cleared otherwise.
+25. **Phone numbers made only of punctuation.** R5.5 allowed 7 to 20 characters of digits and punctuation, so `(((-)))` passed. *Decided (from the fourth review, 2026-12-26, when the owner asked for its findings to be fixed):* at least 7 of the characters must be digits, on both the backend and the form.
+26. **A closed deal dated after today.** Concern 23 lets the form keep a close date after today on a Won or Lost deal, which then fell outside every month the dashboard shows. *Decided (from the fourth review, 2026-12-26, when the owner asked for its findings to be fixed):* it counts in the current month (R10.3a).
+27. **Compact money outside charts and tiles.** R12.5 said cards show `$48,500`, but the visual design shows compact money on pipeline cards and column headers, and the funnel and global search's deal lines use it for space too. *Decided (from the fourth review, 2026-12-26, when the owner asked for its findings to be fixed):* compact money on pipeline cards, column headers, the funnel and global search; full money in tables, forms and record pages (R12.5).
 
 ## Requirements
 
@@ -92,7 +95,7 @@ Columns:
   - Deal: name, organization, main contact, stage, value, close date.
   - Activity: type, description, date and time, and at least one of contact or deal.
 - R5.4 The backend checks the same rules and rejects invalid data with a 422 and a message per field, so the rules can't be skipped. Quick changes (concern 4) are checked only on the fields they change.
-- R5.5 Formats: email is `name@domain.tld`. A website is a domain or URL; `https://` is added if missing. A phone has 7 to 20 characters of digits, spaces, `+`, `-`, `(`, `)` and `.`. A value is a whole number of dollars from 0 to 100,000,000. A probability is a whole number from 0 to 100.
+- R5.5 Formats: email is `name@domain.tld`. A website is a domain or URL; `https://` is added if missing. A phone has 7 to 20 characters of digits, spaces, `+`, `-`, `(`, `)` and `.`, at least 7 of them digits (concern 25). A value is a whole number of dollars from 0 to 100,000,000. A probability is a whole number from 0 to 100.
 - R5.6 A record with a gap (concern 4) opens its edit form with the empty field marked, and can't be saved until it's filled.
 - R5.7 New deal defaults: stage New (or the column it was added from), the stage's probability, close date 30 days from today.
 - R5.8 Changing the stage in the deal form sets the probability to the new stage's usual value, replacing any earlier edit. A probability edited after the stage changes is kept. A probability set by hand is kept until the stage next changes (R7.3). The form works this out and sends the final probability; the backend saves what it's sent (concern 19).
@@ -147,6 +150,7 @@ Columns:
   - When last month had no wins, "Won this month" leaves out the change, as the summary headline does.
 - R10.2 **Revenue won** line chart: revenue won per month, by close date, for the 12 months ending with this month. The current month's point is drawn as partial (hollow).
 - R10.3 **Deals won and lost** bar chart: deals won and deals lost per month, side by side, same 12 months.
+- R10.3a A Won or Lost deal counts in the month of its close date; one whose close date is after today (the form allows it, concern 23) counts in the current month, since it has already closed (concern 26).
 - R10.4 **Pipeline by stage**: a funnel of the four open stages and Won, one segment per stage, narrowing from each stage's value to the next, with the value reaching it (concern 7) and its deal count beside it.
 - R10.5 **Follow-ups**: overdue and upcoming follow-ups (concern 8), the first five, with a "Show all N" link when there are more, each with its date, description, linked record and a Done checkbox. Overdue ones are marked "Overdue" in Raspberry.
 - R10.6 **Recent activity**: the latest activities and stage changes, newest first, each linking to its record. Five show across the panel as a horizontal timeline.
@@ -170,7 +174,7 @@ Columns:
 - R12.2 Every screen loads in under a second on the sample data.
 - R12.3 Everything can be reached and used with a keyboard (tab, enter, escape), including moving cards on the board (concern 22), focus is always visible, and text meets WCAG AA contrast. This doesn't add keyboard shortcuts, which are out of scope.
 - R12.4 Copy follows the brand tone: plain business English, short labels, no jargon, no exclamation marks.
-- R12.5 Money is always shown with its currency: `$48,500` in tables and cards, `$1.2M` or `$48.5K` in chart axes and headline tiles.
+- R12.5 Money is always shown with its currency: `$48,500` in tables, forms and record pages; `$1.2M` or `$48.5K` in chart axes, headline tiles, the dashboard funnel, pipeline cards, pipeline column headers and global search's deal lines (concern 27).
 
 ## Design
 
@@ -204,6 +208,7 @@ backend/
       __init__.py         the CRM router, combining the feature routers
       tables.py           the five CRM tables
       stages.py           stage constants
+      records.py          find, get_or_404 and require_exists, the record lookups every feature module makes
       organizations.py    one module per feature: its Pydantic models, queries and routes
       contacts.py
       deals.py            including the pipeline move
@@ -256,7 +261,7 @@ Rules that keep it modular without extra layers:
 | Tables (sort, filter) | TanStack Table |
 | Forms and validation | React Hook Form with Zod |
 | Dialogs, dropdowns, tooltips, popovers, selects | Radix UI primitives |
-| Drag and drop | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`), with its keyboard sensor (concern 22) |
+| Drag and drop | dnd-kit (`@dnd-kit/core`: draggable cards and droppable columns and sections), with its keyboard sensor and a custom coordinate getter (concern 22) |
 | Charts | Recharts |
 | Dates | date-fns |
 | Icons | lucide-react |

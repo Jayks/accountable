@@ -28,6 +28,14 @@ test("an unknown address shows the not-found page", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("a record address that can't name a record says it doesn't exist", async ({ page, expectFailedResponses }) => {
+  expectFailedResponses(404); // only for /organizations/99999: the other two never reach the API
+  for (const [path, kind] of [["/contacts/abc", "contact"], ["/deals/1.5", "deal"], ["/organizations/99999", "organization"]]) {
+    await page.goto(path);
+    await expect(page.getByText(`That ${kind} doesn't exist.`)).toBeVisible();
+  }
+});
+
 test("every tab shows sample data, and the board has its five columns", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Good");

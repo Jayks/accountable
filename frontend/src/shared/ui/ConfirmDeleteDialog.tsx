@@ -29,17 +29,25 @@ type Props = {
   preview: DeletePreview | undefined;
   onConfirm: () => void;
   busy?: boolean;
+  /** Shown instead of the consequences when the preview couldn't load; Delete stays off. */
+  error?: string | null;
 };
 
-export function ConfirmDeleteDialog({ open, onOpenChange, kind, name, preview, onConfirm, busy }: Props) {
+export function ConfirmDeleteDialog({ open, onOpenChange, kind, name, preview, onConfirm, busy, error }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={`Delete ${name}?`}>
       <div className={styles.consequences}>
-        {preview ? consequenceLines(kind, preview).map((line) => <p key={line}>{line}</p>) : <p className="muted">Checking what this affects…</p>}
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : preview ? (
+          consequenceLines(kind, preview).map((line) => <p key={line}>{line}</p>)
+        ) : (
+          <p className="muted">Checking what this affects…</p>
+        )}
       </div>
       <DialogActions>
         <Button onClick={() => onOpenChange(false)}>Cancel</Button>
-        <Button variant="destructive" onClick={onConfirm} disabled={!preview || busy}>
+        <Button variant="destructive" onClick={onConfirm} disabled={!preview || !!error || busy}>
           Delete
         </Button>
       </DialogActions>

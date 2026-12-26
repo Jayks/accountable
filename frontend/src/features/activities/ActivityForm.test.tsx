@@ -68,10 +68,46 @@ describe("ActivityForm", () => {
     expect(screen.getByLabelText("Contact")).toHaveValue("10");
   });
 
+  it("from a contact: still shows them when the contacts list arrives after the deals", async () => {
+    let release!: () => void;
+    const late = new Promise<void>((resolve) => (release = resolve));
+    const fetchNow = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/contacts") await late;
+      return fetchNow(url, init);
+    }));
+    setup({ from: { contactId: 10 } });
+    await waitFor(() => expect(within(screen.getByLabelText("Deal")).getAllByRole("option").length).toBeGreaterThan(1));
+    release();
+    await waitFor(() => expect(screen.getByLabelText("Contact")).toHaveValue("10"));
+  });
+
   it("from a deal: brings its main contact along", async () => {
     setup({ from: { dealId: 1 } });
     await waitFor(() => expect(screen.getByLabelText("Contact")).toHaveValue("10"));
     expect(screen.getByLabelText("Deal")).toHaveValue("1");
+  });
+
+  it("date and time default to now (R6.1)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 26, 14, 35));
+    try {
+      setup({ from: { contactId: 10 } });
+      expect(screen.getByLabelText(/Date and time/)).toHaveValue("2026-12-26T14:35");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("from a deal: the main contact can be cleared, and it saves for the deal alone (R6.2)", async () => {
+    const user = setup({ from: { dealId: 1 } });
+    await waitFor(() => expect(screen.getByLabelText("Contact")).toHaveValue("10"));
+    await user.selectOptions(screen.getByLabelText("Contact"), "");
+    expect(screen.getByLabelText("Contact")).toHaveValue("");
+    await user.type(screen.getByLabelText(/Description/), "Called the office");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toMatchObject({ contact_id: null, deal_id: 1 });
   });
 
   it("saves a note for a contact with its follow-up date", async () => {

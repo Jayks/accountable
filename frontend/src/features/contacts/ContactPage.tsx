@@ -3,9 +3,9 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { ApiError } from "../../shared/api";
+import { ApiError, recordId } from "../../shared/api";
 import { DeleteDialog } from "../../shared/DeleteDialog";
-import { compactMoney } from "../../shared/format";
+import { mailtoHref, money } from "../../shared/format";
 import { Button } from "../../shared/ui/Button";
 import { EmptyState, ErrorPanel } from "../../shared/ui/EmptyState";
 import { Panel } from "../../shared/ui/PageTitle";
@@ -21,16 +21,17 @@ import { ContactForm } from "./ContactForm";
 import { StatusBadge } from "./StatusBadge";
 
 export function ContactPage() {
-  const id = Number(useParams().id);
+  const param = recordId(useParams().id);
+  const id = param ?? 0;
   const navigate = useNavigate();
   const [gone, setGone] = useState(false);
-  const contact = useContact(id, !gone && Number.isInteger(id));
+  const contact = useContact(id, !gone && param !== null);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [logging, setLogging] = useState(false);
 
-  if (contact.isError) {
-    const missing = contact.error instanceof ApiError && contact.error.status === 404;
+  if (param === null || contact.isError) {
+    const missing = param === null || (contact.error instanceof ApiError && contact.error.status === 404);
     return (
       <div className="page">
         <Panel>
@@ -72,7 +73,7 @@ export function ContactPage() {
               <OrgLink id={c.organization_id} name={c.organization_name} />
             </Fact>
             <Fact label="Job title">{c.job_title ?? <span className="muted">Not set</span>}</Fact>
-            <Fact label="Email">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : <span className="muted">No email</span>}</Fact>
+            <Fact label="Email">{c.email ? <a href={mailtoHref(c.email)}>{c.email}</a> : <span className="muted">No email</span>}</Fact>
             <Fact label="Phone">{c.phone ? <span className="mono">{c.phone}</span> : <span className="muted">Not set</span>}</Fact>
           </>
         }
@@ -92,7 +93,7 @@ export function ContactPage() {
                     </span>
                     <span className={styles.itemEnd}>
                       {d.late && <LateBadge />}
-                      <span className="mono">{compactMoney(d.value)}</span>
+                      <span className="mono">{money(d.value)}</span>
                       <StageBadge stage={d.stage} />
                     </span>
                   </li>

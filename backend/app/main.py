@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from backend.app.core import clock, config, errors
 from backend.app.core.db import make_engine, metadata
 from backend.app.crm import router as crm_router
-from backend.app.crm import tables  # noqa: F401  registers the CRM tables on the metadata
+from backend.app.crm import seed, tables  # noqa: F401  tables registers the CRM tables on the metadata
 
 
 @asynccontextmanager
@@ -18,6 +18,8 @@ async def lifespan(app: FastAPI):
     app.state.engine = engine
     with engine.begin() as conn:
         metadata.create_all(conn)
+        if is_new:
+            seed.load(conn)
     yield
     engine.dispose()
 

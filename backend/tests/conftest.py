@@ -18,7 +18,17 @@ def fixed_clock():
 
 @pytest.fixture
 def db_file(tmp_path, monkeypatch):
+    """An existing, empty database file, so the app doesn't load the sample data into it."""
     path = tmp_path / "test.db"
+    path.touch()
+    monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
+    return path
+
+
+@pytest.fixture
+def new_db_path(tmp_path, monkeypatch):
+    """A path with no file yet: the app treats it as a new database."""
+    path = tmp_path / "new.db"
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
     return path
 

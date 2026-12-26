@@ -42,3 +42,27 @@ def test_error_rolls_the_transaction_back(client, make):
     )
     assert r.status_code == 422
     assert client.get("/api/deals").json() == []
+
+
+def counts(client):
+    return {k: len(client.get(f"/api/{k}").json()) for k in ("organizations", "contacts", "deals")}
+
+
+def test_sample_data_is_loaded_when_the_file_is_new(new_db_path):
+    with TestClient(create_app()) as c:
+        assert counts(c) == {"organizations": 16, "contacts": 50, "deals": 45}
+
+
+def test_an_existing_file_is_not_filled(db_file):
+    with TestClient(create_app()) as c:
+        assert counts(c) == {"organizations": 0, "contacts": 0, "deals": 0}
+
+
+def test_an_existing_file_with_every_record_deleted_is_not_refilled_on_restart(new_db_path):
+    with TestClient(create_app()) as c:
+        for kind in ("deals", "contacts", "organizations"):
+            for record in c.get(f"/api/{kind}").json():
+                assert c.delete(f"/api/{kind}/{record['id']}").status_code == 204
+        assert counts(c) == {"organizations": 0, "contacts": 0, "deals": 0}
+    with TestClient(create_app()) as again:
+        assert counts(again) == {"organizations": 0, "contacts": 0, "deals": 0}

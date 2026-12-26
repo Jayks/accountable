@@ -10,7 +10,7 @@ from backend.app.core import clock
 from backend.app.core.db import Conn
 from backend.app.core.validators import Email, Name, OptName, OptPhone
 from backend.app.crm import deals as deals_module
-from backend.app.crm import deleting
+from backend.app.crm import deleting, timelines
 from backend.app.crm.records import get_or_404, require_exists
 from backend.app.crm.tables import contacts, organizations
 
@@ -85,3 +85,8 @@ def preview_delete(contact_id: int, conn: Conn) -> dict:
 def delete_contact(contact_id: int, conn: Conn) -> Response:
     deleting.delete_contact(conn, contact_id)
     return Response(status_code=204)
+
+
+@router.get("/{contact_id}/timeline")
+def read_timeline(contact_id: int, conn: Conn) -> list[dict]:
+    return timelines.contact_timeline(conn, contact_id)

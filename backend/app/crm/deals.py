@@ -10,7 +10,7 @@ from typing import Annotated
 from backend.app.core import clock
 from backend.app.core.db import Conn
 from backend.app.core.validators import Name, OptText
-from backend.app.crm import deleting, pipeline, stages
+from backend.app.crm import deleting, pipeline, stages, timelines
 from backend.app.crm.records import get_or_404, require_exists
 from backend.app.crm.tables import contacts, deals, organizations
 
@@ -167,3 +167,8 @@ def preview_delete(deal_id: int, conn: Conn) -> dict:
 def delete_deal(deal_id: int, conn: Conn) -> Response:
     deleting.delete_deal(conn, deal_id)
     return Response(status_code=204)
+
+
+@router.get("/{deal_id}/timeline")
+def read_timeline(deal_id: int, conn: Conn) -> list[dict]:
+    return timelines.deal_timeline(conn, deal_id)

@@ -9,7 +9,7 @@ from backend.app.core.db import Conn
 from backend.app.core.validators import Name, OptName, OptText, OptWebsite
 from backend.app.crm import contacts as contacts_module
 from backend.app.crm import deals as deals_module
-from backend.app.crm import deleting, stages
+from backend.app.crm import deleting, stages, timelines
 from backend.app.crm.records import get_or_404
 from backend.app.crm.tables import contacts, deals, organizations
 
@@ -93,3 +93,8 @@ def preview_delete(organization_id: int, conn: Conn) -> dict:
 def delete_organization(organization_id: int, conn: Conn) -> Response:
     deleting.delete_organization(conn, organization_id)
     return Response(status_code=204)
+
+
+@router.get("/{organization_id}/timeline")
+def read_timeline(organization_id: int, conn: Conn) -> list[dict]:
+    return timelines.organization_timeline(conn, organization_id)

@@ -1,4 +1,6 @@
 # Runs on every push to any branch of the epam GitLab project. Adds no secrets.
+# EPAM's shared Kubernetes runner asks jobs to use the cache: npm, uv and uv's Python are kept in .cache/
+# (git-ignored), keyed on the lock files.
 check:
   image: node:24-bookworm # Node 24 comes from the image
   rules:
@@ -6,6 +8,18 @@ check:
   variables:
     GIT_DEPTH: "0" # gitleaks scans every commit
     GITLEAKS_VERSION: "8.30.1"
+    npm_config_cache: "$CI_PROJECT_DIR/.cache/npm"
+    UV_CACHE_DIR: "$CI_PROJECT_DIR/.cache/uv"
+    UV_PYTHON_INSTALL_DIR: "$CI_PROJECT_DIR/.cache/uv-python"
+  cache:
+    key:
+      files:
+        - package-lock.json
+        - uv.lock
+    paths:
+      - .cache/npm/
+      - .cache/uv/
+      - .cache/uv-python/
   script:
     # Secrets first, so a leaked secret fails the run straight away.
     - curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz -C /usr/local/bin gitleaks
@@ -18,6 +32,9 @@ check:
     - curl -sSfLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
     - apt-get update && apt-get install -y /tmp/chrome.deb
     - npm run check
+  after_script:
+    # Keeps the uv cache small: drops what is quicker to download again than to restore.
+    - $HOME/.local/bin/uv cache prune --ci || true
   artifacts:
     when: on_failure
     name: playwright-report

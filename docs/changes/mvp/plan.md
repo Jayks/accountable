@@ -89,7 +89,7 @@ Grouped by feature, following the spec's repository layout and concern 20: `app/
 
 | File | Change |
 |---|---|
-| `docs/plan.md` | This file. |
+| `docs/changes/mvp/plan.md` | This file. |
 | `docs/STATUS.md` | Updated at the end of every phase: what's done, how to install Node and uv, the three commands. |
 | `docs/spec.md` | Already updated with concerns 16 to 24, the decisions this plan and its review raised, including the domain-based code layout (C20). Fixed again if building finds another gap. |
 

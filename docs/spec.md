@@ -1,30 +1,73 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-This spec turns `docs/intent.md` into requirements and a design that can be built and tested. The stack is in `docs/TECH_STACK.md` and the look follows the brand skill (`.claude/skills/brand`). Where this spec and the intent disagree, the intent wins and this spec gets fixed.
+This spec describes Accountable as it stands today: what it's for, who uses it, how it behaves and how it's built. It's the reference for the whole product. The stack is in `docs/TECH_STACK.md` and the look follows the brand skill (`.claude/skills/brand`).
 
-## Concerns (resolved)
+Each change has its own intent and plan in `docs/changes/<branch name>/`. A change that alters how Accountable behaves or is built updates this spec in the same branch, so the spec always matches the code on `main`.
 
-These are the gaps, conflicts and risks found while writing the spec. Each one was reviewed with the product owner on 2026-12-26 and the decision below was agreed. The rest of the spec follows these decisions.
+## The product
+
+### Problem
+
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+
+### What Accountable is
+
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+
+It has five sections: the **Dashboard**, the landing page, showing how sales are going at a glance; **Organizations**, the companies we do business with; **Contacts**, the people we deal with, including leads and customers; **Deals**, the potential sales; and the **Pipeline**, the deals as cards on a board. It keeps four kinds of record (organizations, contacts, deals and activities) plus the stage changes made to deals. The requirements below describe each in full.
+
+### Who uses it
+
+- One salesperson at a B2B software and services business, using Accountable on their own computer every day. Their deals typically range from about $5,000 to $200,000, sales cycles run from a few weeks to a few months, and a company usually has a handful of contacts. The rest of the sales team joins later.
+- Teammates and stakeholders, who are shown it on the sample data, so it's always demo-ready.
+- No other systems are involved.
+
+### Constraints
+
+- The technology in `docs/TECH_STACK.md`.
+- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
+- Every change is kept: it's still there after a browser refresh and after a restart.
+- One documented command resets the data to the sample data.
+- Scale: comfortable with up to a few hundred records per table. Tables load all rows, with no pagination.
+- Light mode only, designed for a laptop or desktop screen.
+
+### Success criteria
+
+The end-to-end tests are organized around these, one spec file per criterion (`e2e/sc1-…` to `e2e/sc7-…`); the last two are checked by people.
+
+1. Someone non-technical can start Accountable with the one documented command, open it in a browser and land on the dashboard, with sample data on every screen.
+2. Organizations, contacts (leads, qualified contacts and customers) and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh and after a restart. Deleting asks first. The reset command brings back the sample data.
+3. Contacts can be filtered by status, and each record's page shows the records it's linked to. An organization's page shows a combined timeline. The header search finds any organization, contact or deal by name. A record can't be saved with a required field missing.
+4. Dragging a deal to another column or section on the pipeline changes its stage and its probability of close, and the deals list shows both. A card dropped anywhere in a column or section, including higher or lower in its own, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in an open column starts at that stage, and late deals stand out. A deal moved to Won or Lost gets today as its close date, and moving to Lost asks for a reason.
+5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and in the timeline of every other record it's linked to, and so does an entry for each change of stage. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
+6. The dashboard's figures match the data, and they reflect a deal marked won or a new follow-up.
+7. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
+8. Demo-ready: the salesperson could show Accountable to teammates or stakeholders, on the sample data, without apologising for anything. After a week or two of real use, it feels good enough to replace the spreadsheets and inboxes for tracking customers and deals.
+9. Before a change is called done, someone has used it end to end in a real browser, the way a salesperson would, with each affected screen checked by eye and no errors in the browser's console. Passing tests is necessary, but it isn't enough.
+
+## Decisions
+
+These are the gaps, conflicts and risks found while Accountable was designed and built, each with the decision the product owner agreed. The requirements and design below follow them, and refer to them as "concern N" (C1, C2 … in plans). A change that makes a new decision adds it here with the next number.
 
 1. **Offline fonts.** The brand fonts come from Google Fonts, but the app has to work without an internet connection. *Decided:* bundle the fonts with the `@fontsource` npm packages so they're served locally. The app never loads anything from a CDN.
 2. **Six stages, five brand colors.** The brand gives five colors in a fixed order for things side by side, but the pipeline has six stages. *Decided:* the four open stages take Sea Green, Marigold, Coral and Cerulean in brand order. Won takes Midnight, a solid "settled" color. Lost takes a muted grey-blue, Slate `#9AAEB4`, which is a tint of Midnight. Raspberry is kept for things that need attention: late deals, overdue follow-ups and delete buttons.
 3. **White text on Cerulean and Raspberry fails contrast at small sizes.** It measures 3.96:1 and 3.62:1, against the 4.5:1 that WCAG AA asks for in body text. Sea Green, Marigold and Coral are also too light for text on white, as the brand says. *Decided:* the full brand colors are used for fills, chart marks and large or bold text, where 3:1 is enough. For small text and for buttons with white text, use the darkened "text" shades in the color table below, each checked at 4.5:1 or better on white and on the page background.
-4. **Required links vs detach-on-delete.** The intent makes a contact's organization and a deal's organization and main contact required, but deleting can leave them empty. It also says the gap must be filled "the next time it's edited". *Decided:* only the full edit form enforces this. Quick changes are allowed while a gap is open: dragging a deal on the pipeline, changing its stage, marking a follow-up done and logging an activity. Otherwise dragging a deal with no main contact would be blocked, which would feel broken.
+4. **Required links vs detach-on-delete.** A contact's organization and a deal's organization and main contact are required, but deleting can leave them empty, and the gap must be filled the next time the record is edited (R5.6). *Decided:* only the full edit form enforces this. Quick changes are allowed while a gap is open: dragging a deal on the pipeline, changing its stage, marking a follow-up done and logging an activity. Otherwise dragging a deal with no main contact would be blocked, which would feel broken.
 5. **"Pick one of their deals" isn't defined.** When an activity is logged on a contact, which deals can be picked? *Decided:* deals where the contact is the main contact, plus open deals at the contact's organization, with the main-contact ones listed first.
-6. **The main contact can be at a different organization.** The intent doesn't say whether a deal's main contact must work at the deal's organization. *Decided:* the deal form lists contacts at the chosen organization by default. A "Show all contacts" switch allows anyone. The backend doesn't enforce a match, because a deleted or moved contact could break it anyway.
+6. **The main contact can be at a different organization.** Must a deal's main contact work at the deal's organization? *Decided:* the deal form lists contacts at the chosen organization by default. A "Show all contacts" switch allows anyone. The backend doesn't enforce a match, because a deleted or moved contact could break it anyway.
 7. **How the funnel is counted.** "How much value reaches each stage" can be read more than one way. *Decided:* the value reaching a stage is the total value of deals currently at that stage or any later open stage, plus Won. Lost deals are left out. This needs no stage history, so it always matches the board.
 8. **What counts as "upcoming".** *Decided:* the dashboard shows every follow-up that's overdue or due in the next 14 days and not done. Overdue come first, then by date. The first five show, and if there are more, a "Show all N" link (N being the total) expands the list in place (R10.5).
 9. **Cancelling the lost reason.** Moving a deal to Lost asks for a reason. *Decided:* the dialog offers "Mark as lost" (with or without a reason) and "Cancel". Cancel puts a dragged card back where it came from, and leaves an edit form open with the stage unchanged.
-10. **Stage-change entries are a fifth kind of record.** The intent lists four kinds of record, but timelines need a stored "Moved from Proposal to Negotiation" entry with a date. *Decided:* a `stage_changes` table that is never edited by hand. Deleting a deal deletes its stage changes, since they make no sense without it. Nothing else is ever deleted with a record, except the activities left with no links, as the intent says.
+10. **Stage-change entries are a fifth kind of record.** There are four kinds of record, but timelines need a stored "Moved from Proposal to Negotiation" entry with a date. *Decided:* a `stage_changes` table that is never edited by hand. Deleting a deal deletes its stage changes, since they make no sense without it. Nothing else is ever deleted with a record, except the activities left with no links (R9.3).
 11. **"Today" and time zones.** Close dates, follow-ups, "late", "overdue" and the sample data all depend on today's date. *Decided:* dates are calendar dates with no time (`YYYY-MM-DD`), and "today" is the local date of the computer the app runs on. Activity times are local date-times. Since the browser and the server run on the same computer, they agree.
 12. **A one-command start needs Node and uv.** "Someone non-technical can start Accountable with one command" assumes Node.js 24+ and uv are installed. *Decided:* `docs/STATUS.md` lists both, with a link to each installer. The first `npm run dev` installs the Python and npm dependencies and creates the database with the sample data. If uv or Node is missing, it fails with a plain message saying what to install.
-13. **Won and Lost on the board.** The board's totals count open deals only. *Decided:* after the mockups, Won and Lost share one Closed column, split into a Won section and a Lost section, and the intent was changed to match. Dropping a card on a section sets that stage. The column shows the value won and lost but no expected revenue. To keep it readable, it shows only deals closed in the last 90 days, and says so. The deals table always shows every deal.
+13. **Won and Lost on the board.** The board's totals count open deals only. *Decided:* after the mockups, Won and Lost share one Closed column, split into a Won section and a Lost section. Dropping a card on a section sets that stage. The column shows the value won and lost but no expected revenue. To keep it readable, it shows only deals closed in the last 90 days, and says so. The deals table always shows every deal.
 14. **Won/lost chart colors.** The first design had Won in Sea Green and Lost in Slate. The dataviz skill's color checker found that pair too hard to tell apart for colour-blind readers (ΔE 5.9). *Decided:* Won is Midnight and Lost is Slate in the bar chart (ΔE 39.9), which also matches their stage colors.
 15. **The chosen design.** Three mockups were made, and the product owner chose a mix of them on 2026-12-26: mockup 2's top bar and dashboard, with mockup 3's headline tiles and pipeline board. *Decided:* `docs/mockups/mockup-4-combined.html` (and its `.png`) is the visual reference for the shell, the dashboard and the pipeline. Where it and this spec disagree, this spec wins. Mockups 1 to 3 are kept for the record only.
 16. **Card order in the Closed column.** The visual design first said won cards show newest close first, but R7.4 says a card stays wherever it's dropped. *Decided (from the plan, 2026-12-26):* R7.4 holds for every column and section. The Won and Lost sections are ordered by position, like the open columns, and start out ordered newest close first (R11.3). Because the column hides deals closed more than 90 days ago, a drop index counts only the cards on show; the server places the card among them and keeps the hidden ones after.
 17. **Five follow-ups, not eight.** Concern 8 first said "Show all" appears after 8, while R10.5 said five at a time. *Decided (from the plan, 2026-12-26):* five, then "Show all N". Concern 8 was fixed to match.
 18. **No separate pipeline router.** The repository layout first named a `pipeline` router, but the API puts the move at `POST /api/deals/{id}/move`. *Decided (from the plan, 2026-12-26):* the move lives in the deals module (`crm/deals.py`) and calls the stage-move logic in `crm/pipeline.py`. There is no pipeline router.
-19. **A hand-set probability in the deal form.** R5.8 keeps a probability the user edited in the form, but the backend can't tell from a save whether the user touched the field. *Decided (from the plan, 2026-12-26):* the form decides. When the stage changes in the form, the probability field takes the new stage's usual value; if the user then edits the probability, their value is kept. An edit made before the stage changes is replaced, as the intent says ("kept until the stage changes"). The form sends whatever the field holds. `PUT /api/deals/{id}` uses the probability it's sent. `POST /api/deals/{id}/move` and the deal page's stage selector always use the new stage's usual probability.
+19. **A hand-set probability in the deal form.** R5.8 keeps a probability the user edited in the form, but the backend can't tell from a save whether the user touched the field. *Decided (from the plan, 2026-12-26):* the form decides. When the stage changes in the form, the probability field takes the new stage's usual value; if the user then edits the probability, their value is kept. An edit made before the stage changes is replaced, since a hand-set probability is kept only until the stage changes. The form sends whatever the field holds. `PUT /api/deals/{id}` uses the probability it's sent. `POST /api/deals/{id}/move` and the deal page's stage selector always use the new stage's usual probability.
 20. **Code layout for growth.** The first layout grouped code by technical layer (all routers together, all services together, one schemas file, one tables file, loose modules at the top of `app/`). That works for four record types, but Accountable will grow into a Business OS with ERP, and every new feature would touch four places while the shared files kept growing. *Decided (product owner, 2026-12-26):* group by domain and feature, with a small shared core, as in the repository layout below. Each feature keeps its models, queries and routes (backend) or its hooks, schema, pages and components (frontend) together. ERP will be a new `backend/app/erp/` and new frontend features; Supabase will change only `core/db.py`; sign-in will be a new module in `core/`. No extra abstractions are added for this: no base classes, repositories, generic CRUD helpers or barrel files.
 21. **Where a card goes when its stage changes without a drag.** A drag says where the card lands, but the deal form, the deal page's stage selector and reopening a won or lost deal don't. *Decided (from the plan review, 2026-12-26):* the card goes to the top of its new column or section, the same as a deal added from a column (R7.7).
 22. **Using the board with a keyboard.** R12.3 asks for everything to work with a keyboard, which includes the board. *Decided (from the plan review, 2026-12-26):* dnd-kit's keyboard support is switched on, so a focused card can be picked up with Space or Enter, moved with the arrow keys between and within columns and sections, dropped with Space or Enter, and put back with Escape. The deal page's stage selector stays a second keyboard path for changing a stage.
@@ -36,7 +79,7 @@ These are the gaps, conflicts and risks found while writing the spec. Each one w
 
 ## Requirements
 
-Each requirement has an ID so the plan and tests can point to it. "Must" means the MVP isn't done without it.
+Each requirement has an ID so plans and tests can point to it. Together they describe everything Accountable does today. A change that adds or alters behavior adds or updates the requirements it touches, keeping existing IDs stable and giving new ones the next free number.
 
 ### R1 Running the app
 
@@ -187,11 +230,11 @@ Browser (React SPA, :5173) --/api--> FastAPI (:8000) --SQLAlchemy Core--> SQLite
 - Vite's dev server serves the frontend and sends `/api/*` to the backend, so the browser sees one address and there's no CORS setup.
 - The root `package.json` runs `concurrently` to start `uv run uvicorn backend.app.main:app --port 8000` and `npm run dev -w frontend`.
 - The database file lives at `data/accountable.db` (git-ignored). The `ACCOUNTABLE_DB` environment variable overrides the path; the tests set it to a temporary file.
-- Tables are created with SQLAlchemy Core's `metadata.create_all` on start. There are no migrations yet. When the schema changes during the MVP, `npm run seed` rebuilds the database: inside the existing file and in one transaction, it drops and re-creates every table and reloads the sample data. It never deletes the file, so it works while the app is running, including on Windows.
+- Tables are created with SQLAlchemy Core's `metadata.create_all` on start. There are no migrations yet. When the schema changes, `npm run seed` rebuilds the database: inside the existing file and in one transaction, it drops and re-creates every table and reloads the sample data. It never deletes the file, so it works while the app is running, including on Windows.
 
 ### Repository layout
 
-The code is grouped by domain and feature, not by technical layer (concern 20). The MVP is one domain, CRM. Later domains, such as ERP, sit next to it.
+The code is grouped by domain and feature, not by technical layer (concern 20). Today there is one domain, CRM. Later domains, such as ERP, sit next to it.
 
 ```
 package.json              root scripts and npm workspace
@@ -204,7 +247,7 @@ backend/
       db.py               engine, metadata, connection dependency, SQLite pragma
       clock.py            today() and now()
       validators.py       email, website and phone rules
-    crm/                  the MVP
+    crm/                  the sales CRM
       __init__.py         the CRM router, combining the feature routers
       tables.py           the five CRM tables
       stages.py           stage constants
@@ -500,9 +543,9 @@ with 4 follow-ups waiting on you.
 
 - **Backend (pytest):** validation rules for each record type, including gaps and quick changes. The delete rules and their previews: unlinking, orphaned activities, stage-change cascade. Stage moves: probability, close date on Won and Lost, the lost reason, stage-change records, keeping a hand-set probability until the stage changes, and positions after moves within and between columns. Dashboard figures against a small known dataset. Sample data: counts, every stage and status present, dates relative to a fixed "today".
 - **Frontend (Vitest):** money and date formatting, stage constants, Zod schemas, board total calculations, the deal-picker list from concern 5.
-- **End to end (Playwright Test, installed Chrome):** one spec per success criterion in the intent. Start on the dashboard with sample data. Create, search, sort, edit and delete on each table, surviving a reload. The delete dialog's counts. The contact status filter. Global search. Required-field errors. Drag a card between columns, within a column and onto the Won and Lost sections of the Closed column, then reload. The Lost reason dialog and Cancel. Logging an activity from a deal and seeing it on the contact and organization timelines. Marking a follow-up done on the dashboard. Every test fails on any browser console error or warning, or any request beyond localhost. The full list of tests, with the requirement IDs each one proves, is in `docs/plan.md`.
+- **End to end (Playwright Test, installed Chrome):** one spec file per success criterion (criteria 1 to 7). Start on the dashboard with sample data. Create, search, sort, edit and delete on each table, surviving a reload. The delete dialog's counts. The contact status filter. Global search. Required-field errors. Drag a card between columns, within a column and onto the Won and Lost sections of the Closed column, then reload. The Lost reason dialog and Cancel. Logging an activity from a deal and seeing it on the contact and organization timelines. Marking a follow-up done on the dashboard. Every test fails on any browser console error or warning, or any request beyond localhost.
 - The end-to-end tests start their own backend and frontend on spare ports with a fresh temporary database. A test-only `ACCOUNTABLE_NOW` (a local date and time) sets the moment the server's clock starts from; the clock then runs on, so timestamps stay in order. Each test reads the server's current time from `GET /api/health` and starts the browser's clock there, so the two agree even late in the run, and dates in assertions are stable.
 
-### Out of scope
+### Not built
 
-As in the intent: keyboard shortcuts, sign-in and several users, dark mode and phone layouts, AI features, email, calendar and phone integrations, other currencies, reports beyond the dashboard, tags and custom fields, editable pipeline stages, import and export. Also left out of the MVP: undo, bulk actions, column choosers and saved views.
+Accountable doesn't have: keyboard shortcuts; sign-in, user accounts or several users sharing data, or a record of who did what; access from beyond the computer it runs on; dark mode or a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; editable pipeline stages; import or export; undo, bulk actions, column choosers or saved views. A change that adds one of these moves it into the requirements above.

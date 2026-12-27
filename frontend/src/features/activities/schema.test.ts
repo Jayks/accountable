@@ -1,6 +1,13 @@
 import { activitySchema } from "./schema";
 
-const base = { type: "call", description: "Called", occurred_at: "2026-12-26T10:00", contact_id: "5", deal_id: "", follow_up_date: "" };
+const base = {
+  type: "call",
+  description: "Called",
+  occurred_at: "2026-12-26T10:00",
+  contact_id: "5",
+  deal_id: "",
+  follow_up_date: "",
+};
 const issues = (value: object) => {
   const r = activitySchema.safeParse(value);
   return r.success ? [] : r.error.issues.map((i) => [i.path.join("."), i.message]);
@@ -13,7 +20,10 @@ describe("activitySchema", () => {
   });
 
   it("accepts a deal alone", () => {
-    expect(activitySchema.parse({ ...base, contact_id: "", deal_id: "3" })).toMatchObject({ contact_id: null, deal_id: 3 });
+    expect(activitySchema.parse({ ...base, contact_id: "", deal_id: "3" })).toMatchObject({
+      contact_id: null,
+      deal_id: 3,
+    });
   });
 
   it("can't be saved with neither a contact nor a deal", () => {

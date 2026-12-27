@@ -26,13 +26,19 @@ export function useBoardMove() {
       const move = moves.start(id); // before any await, so moves are numbered in the order they were made
       await queryClient.cancelQueries({ queryKey: ["deals"] });
       const before = queryClient.getQueryData<Deal[]>(["deals"]);
-      queryClient.setQueryData<Deal[]>(["deals"], (old) => old && moveCard(old, id, stage, index, todayISO(), lost_reason));
+      queryClient.setQueryData<Deal[]>(
+        ["deals"],
+        (old) => old && moveCard(old, id, stage, index, todayISO(), lost_reason),
+      );
       return { before, move };
     },
     onError: (error, { id }, context) => {
       const before = context?.before;
-      if (before && moves.isLatest(id, context.move)) queryClient.setQueryData<Deal[]>(["deals"], (now) => now && rollbackMove(now, before, id, todayISO()));
-      toast.error(error instanceof ApiError ? `Couldn't move the deal: ${error.message}` : "Couldn't move the deal. Try again.");
+      if (before && moves.isLatest(id, context.move))
+        queryClient.setQueryData<Deal[]>(["deals"], (now) => now && rollbackMove(now, before, id, todayISO()));
+      toast.error(
+        error instanceof ApiError ? `Couldn't move the deal: ${error.message}` : "Couldn't move the deal. Try again.",
+      );
     },
     onSettled: async () => {
       if (queryClient.isMutating({ mutationKey: KEY }) === 1) await refetchAfterChange();

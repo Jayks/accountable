@@ -12,7 +12,13 @@ export function EmptyState({ message, action }: { message: string; action?: Reac
   );
 }
 
-export function ErrorPanel({ message = "This page couldn't load.", onRetry }: { message?: string; onRetry?: () => void }) {
+export function ErrorPanel({
+  message = "This page couldn't load.",
+  onRetry,
+}: {
+  message?: string;
+  onRetry?: () => void;
+}) {
   return (
     <div className={styles.state} role="alert">
       <p>{message}</p>

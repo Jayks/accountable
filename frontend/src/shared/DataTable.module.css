@@ -1,25 +1,140 @@
-.panel { background: var(--panel); border-radius: var(--radius-panel); padding: 20px 24px 12px; }
-.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.search { position: relative; width: 280px; }
-.search svg { position: absolute; left: 12px; top: 12px; color: var(--ink-muted); }
-.search input { padding-left: 36px; border-radius: var(--radius-pill); background: var(--page); border-color: transparent; }
-.filters { display: flex; gap: 6px; flex-wrap: wrap; }
-.count { color: var(--ink-muted); font-size: 13px; margin-left: auto; }
-.table { width: 100%; border-collapse: collapse; }
-.table th { text-align: left; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); padding: 8px 10px; white-space: nowrap; }
-.table th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-transform: inherit; letter-spacing: inherit; border-radius: 6px; }
-.table th button:focus-visible { box-shadow: var(--focus); }
-.table td { height: 48px; padding: 0 10px; border-top: 1px solid var(--line); vertical-align: middle; }
-.table tbody tr { cursor: pointer; }
-.table tbody tr:hover { background: var(--page); }
-.right { text-align: right !important; }
-.right button { flex-direction: row-reverse; }
-.cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
-.actionsCell { width: 84px; text-align: right; white-space: nowrap; }
-.actions { display: inline-flex; opacity: 0; }
-tr:hover .actions, tr:focus-within .actions { opacity: 1; }
-.chip { height: 32px; padding: 0 12px; border-radius: var(--radius-pill); border: 1px solid #b9c9ce; background: #fff; font-weight: 500; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
-.chip:hover { background: var(--page); }
-.chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-.chipCount { font-family: var(--font-mono); font-size: 12px; opacity: 0.85; }
-@media (max-width: 1100px) { .cell { max-width: 110px; } .table td, .table th { padding-left: 6px; padding-right: 6px; } .search { width: 220px; } }
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  padding: 20px 24px 12px;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.search {
+  position: relative;
+  width: 280px;
+}
+.search svg {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: var(--ink-muted);
+}
+.search input {
+  padding-left: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--page);
+  border-color: transparent;
+}
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.count {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin-left: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+.table th button {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  border-radius: 6px;
+}
+.table th button:focus-visible {
+  box-shadow: var(--focus);
+}
+.table td {
+  height: 48px;
+  padding: 0 10px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.table tbody tr {
+  cursor: pointer;
+}
+.table tbody tr:hover {
+  background: var(--page);
+}
+.right {
+  text-align: right !important;
+}
+.right button {
+  flex-direction: row-reverse;
+}
+.cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 190px;
+}
+.actionsCell {
+  width: 84px;
+  text-align: right;
+  white-space: nowrap;
+}
+.actions {
+  display: inline-flex;
+  opacity: 0;
+}
+tr:hover .actions,
+tr:focus-within .actions {
+  opacity: 1;
+}
+.chip {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #b9c9ce;
+  background: #fff;
+  font-weight: 500;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chip:hover {
+  background: var(--page);
+}
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.chipCount {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  opacity: 0.85;
+}
+@media (max-width: 1100px) {
+  .cell {
+    max-width: 110px;
+  }
+  .table td,
+  .table th {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .search {
+    width: 220px;
+  }
+}

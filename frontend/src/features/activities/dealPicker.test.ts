@@ -1,6 +1,11 @@
 import { dealPicker } from "./dealPicker";
 
-const deal = (id: number, organization_id: number | null, contact_id: number | null, stage: string) => ({ id, organization_id, contact_id, stage });
+const deal = (id: number, organization_id: number | null, contact_id: number | null, stage: string) => ({
+  id,
+  organization_id,
+  contact_id,
+  stage,
+});
 
 describe("dealPicker", () => {
   const contact = { id: 1, organization_id: 10 };

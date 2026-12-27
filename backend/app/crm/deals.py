@@ -4,14 +4,13 @@ from datetime import date
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import Connection, func, insert, select, update
-from typing import Annotated
+from sqlalchemy import Connection, insert, select, update
 
 from backend.app.core import clock
 from backend.app.core.db import Conn
 from backend.app.core.validators import Name, OptText, whole_number
 from backend.app.crm import deleting, pipeline, stages, timelines
-from backend.app.crm.records import get_or_404, require_exists
+from backend.app.crm.records import get_or_404, inserted_id, require_exists
 from backend.app.crm.tables import contacts, deals, organizations
 
 router = APIRouter(prefix="/deals", tags=["deals"])
@@ -94,7 +93,7 @@ def create_deal(body: DealIn, conn: Conn) -> dict:
     if body.stage != "lost":
         values["lost_reason"] = None
     result = conn.execute(insert(deals).values(**values, position=-1, created_at=now, updated_at=now))
-    deal_id = result.inserted_primary_key[0]
+    deal_id = inserted_id(result)
     pipeline.add_to_top(conn, deal_id, body.stage)
     return get_deal(conn, deal_id)
 

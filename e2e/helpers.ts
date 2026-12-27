@@ -2,6 +2,12 @@ import { execFileSync } from "node:child_process";
 
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
+import type { TimelineEntry } from "../frontend/src/features/activities/api";
+import type { Contact, ContactDetail } from "../frontend/src/features/contacts/api";
+import type { Dashboard } from "../frontend/src/features/dashboard/api";
+import type { Deal } from "../frontend/src/features/deals/api";
+import type { Organization, OrganizationDetail } from "../frontend/src/features/organizations/api";
+import type { DeletePreview } from "../frontend/src/shared/ui/ConfirmDeleteDialog";
 import { API_PORT, DB_PATH, FIXED_NOW } from "../playwright.config";
 
 export const SECTIONS = ["Dashboard", "Organizations", "Contacts", "Deals", "Pipeline"] as const;
@@ -21,18 +27,51 @@ export async function expectActiveTab(page: Page, name: (typeof SECTIONS)[number
 
 export const API = `http://localhost:${API_PORT}/api`;
 
+export type { Contact, DeletePreview };
+
+/** What each API path the tests read returns. The record types are the frontend's, which describe the API. */
+type ApiReads = {
+  "/organizations": Organization[];
+  "/contacts": Contact[];
+  "/deals": Deal[];
+  "/dashboard": Dashboard;
+  [path: `/organizations/${number}`]: OrganizationDetail;
+  [path: `/contacts/${number}`]: ContactDetail;
+  [path: `/deals/${number}`]: Deal;
+  [path: `/${"organizations" | "contacts" | "deals"}/${number}/timeline`]: TimelineEntry[];
+  [path: `/${"organizations" | "contacts" | "deals"}/${number}/delete-preview`]: DeletePreview;
+};
+
+/** What a create through the API returns. */
+type ApiCreates = { "/organizations": Organization; "/deals": Deal };
+
 /** Read from the backend, to work out what a screen should show. */
-export async function apiGet<T = any>(request: APIRequestContext, path: string): Promise<T> {
+export async function apiGet<P extends keyof ApiReads>(request: APIRequestContext, path: P): Promise<ApiReads[P]> {
   const response = await request.get(`${API}${path}`);
   expect(response.ok(), `GET ${path}`).toBe(true);
   return response.json();
 }
 
 /** Set-up that is not under test: change data directly through the API. */
-export async function apiSend(request: APIRequestContext, method: "post" | "put" | "delete", path: string, data?: unknown) {
+export async function apiSend(
+  request: APIRequestContext,
+  method: "post" | "put" | "delete",
+  path: string,
+  data?: unknown,
+): Promise<void> {
   const response = await request[method](`${API}${path}`, { data });
   expect(response.ok(), `${method} ${path}`).toBe(true);
-  return response.status() === 204 ? null : response.json();
+}
+
+/** Set-up that is not under test: make a record directly through the API, and return it. */
+export async function apiCreate<P extends keyof ApiCreates>(
+  request: APIRequestContext,
+  path: P,
+  data: unknown,
+): Promise<ApiCreates[P]> {
+  const response = await request.post(`${API}${path}`, { data });
+  expect(response.ok(), `post ${path}`).toBe(true);
+  return response.json();
 }
 
 /** The same command as `npm run seed`. */
@@ -69,7 +108,9 @@ export const boardCard = (page: Page, id: number) => page.locator(`[data-deal-id
 /** Deal ids in the order a column or section shows them. */
 export async function boardOrder(page: Page, name: string): Promise<number[]> {
   await expect(page.locator("[data-deal-id]").first()).toBeVisible(); // the board has loaded
-  const ids = await region(page, name).locator("[data-deal-id]").evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-deal-id"))));
+  const ids = await region(page, name)
+    .locator("[data-deal-id]")
+    .evaluateAll((nodes) => nodes.map((n) => Number(n.getAttribute("data-deal-id"))));
   return ids;
 }
 
@@ -92,6 +133,6 @@ export async function drag(page: Page, source: Locator, target: Locator, at: "to
 
 /** Open deals in a stage, as the server orders them. */
 export async function stageDeals(request: APIRequestContext, stage: string) {
-  const all = await apiGet<any[]>(request, "/deals");
+  const all = await apiGet(request, "/deals");
   return all.filter((d) => d.stage === stage).sort((a, b) => a.position - b.position);
 }

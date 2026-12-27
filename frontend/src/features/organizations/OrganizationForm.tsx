@@ -9,15 +9,37 @@ import { Field } from "../../shared/ui/Field";
 import { useSaveOrganization, type Organization } from "./api";
 import { organizationSchema, type OrganizationValues } from "./schema";
 
-const INDUSTRIES = ["Fintech", "Healthcare", "Logistics", "Retail", "Manufacturing", "Education", "Media", "Professional services", "Software", "Energy"];
+const INDUSTRIES = [
+  "Fintech",
+  "Healthcare",
+  "Logistics",
+  "Retail",
+  "Manufacturing",
+  "Education",
+  "Media",
+  "Professional services",
+  "Software",
+  "Energy",
+];
 
 const blank: OrganizationValues = { name: "", website: "", industry: "", notes: "" };
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; organization?: Organization | null; onSaved?: (org: Organization) => void };
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  organization?: Organization | null;
+  onSaved?: (org: Organization) => void;
+};
 
 export function OrganizationForm({ open, onOpenChange, organization, onSaved }: Props) {
   const save = useSaveOrganization();
-  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<OrganizationValues>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm<OrganizationValues>({
     resolver: zodResolver(organizationSchema),
     defaultValues: blank,
   });
@@ -26,7 +48,12 @@ export function OrganizationForm({ open, onOpenChange, organization, onSaved }: 
     if (open) {
       reset(
         organization
-          ? { name: organization.name, website: organization.website ?? "", industry: organization.industry ?? "", notes: organization.notes ?? "" }
+          ? {
+              name: organization.name,
+              website: organization.website ?? "",
+              industry: organization.industry ?? "",
+              notes: organization.notes ?? "",
+            }
           : blank,
       );
     }
@@ -50,10 +77,22 @@ export function OrganizationForm({ open, onOpenChange, organization, onSaved }: 
             <input id="org-name" className="input" aria-invalid={!!errors.name} {...register("name")} />
           </Field>
           <Field label="Website" htmlFor="org-website" error={errors.website?.message}>
-            <input id="org-website" className="input" placeholder="acme.com" aria-invalid={!!errors.website} {...register("website")} />
+            <input
+              id="org-website"
+              className="input"
+              placeholder="acme.com"
+              aria-invalid={!!errors.website}
+              {...register("website")}
+            />
           </Field>
           <Field label="Industry" htmlFor="org-industry" error={errors.industry?.message}>
-            <input id="org-industry" className="input" list="industries" aria-invalid={!!errors.industry} {...register("industry")} />
+            <input
+              id="org-industry"
+              className="input"
+              list="industries"
+              aria-invalid={!!errors.industry}
+              {...register("industry")}
+            />
             <datalist id="industries">
               {INDUSTRIES.map((i) => (
                 <option key={i} value={i} />

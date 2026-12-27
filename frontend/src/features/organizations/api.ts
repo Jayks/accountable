@@ -18,10 +18,15 @@ export type Organization = {
 
 export type OrganizationDetail = Organization & { contacts: Contact[]; deals: Deal[]; open_expected: number };
 
-export const useOrganizations = () => useQuery({ queryKey: ["organizations"], queryFn: () => api<Organization[]>("/organizations") });
+export const useOrganizations = () =>
+  useQuery({ queryKey: ["organizations"], queryFn: () => api<Organization[]>("/organizations") });
 
 export const useOrganization = (id: number, enabled = true) =>
-  useQuery({ queryKey: ["organizations", id], queryFn: () => api<OrganizationDetail>(`/organizations/${id}`), enabled });
+  useQuery({
+    queryKey: ["organizations", id],
+    queryFn: () => api<OrganizationDetail>(`/organizations/${id}`),
+    enabled,
+  });
 
 export function useSaveOrganization() {
   return useMutation({

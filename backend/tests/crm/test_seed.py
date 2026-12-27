@@ -1,11 +1,12 @@
 import threading
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
 
-from backend.app.core.db import make_engine, metadata
+from backend.app.core.db import make_engine
 from backend.app.crm import seed, stages
 from backend.app.crm.tables import organizations
 
@@ -122,9 +123,9 @@ STRIP = {"created_at", "updated_at", "occurred_at", "changed_at", "close_date", 
 
 def test_same_data_apart_from_dates_for_two_different_todays():
     a, b = (seed.build(n.date(), n) for n in TODAYS)
-    for table in a:
+    for (table, rows_a), rows_b in zip(a.items(), b.values(), strict=True):
         strip = lambda rows: [{k: v for k, v in r.items() if k not in STRIP} for r in rows]
-        assert strip(a[table]) == strip(b[table]), table
+        assert strip(rows_a) == strip(rows_b), table
 
 
 def test_the_data_is_the_same_on_every_run(now):
@@ -152,26 +153,24 @@ def test_a_reset_seen_from_a_second_connection_never_shows_missing_tables(db_fil
     clock.set_start(now, freeze=True)
     writer, reader = make_engine(db_file), make_engine(db_file)
     seed.reset(writer)
-    seen, errors = [], []
+    seen = []
     stop = threading.Event()
 
     def read():
         while not stop.is_set():
-            try:
-                with reader.begin() as conn:
-                    seen.append(conn.execute(select(func.count()).select_from(organizations)).scalar_one())
-            except Exception as e:  # noqa: BLE001
-                errors.append(e)
+            with reader.begin() as conn:
+                seen.append(conn.execute(select(func.count()).select_from(organizations)).scalar_one())
 
-    thread = threading.Thread(target=read)
-    thread.start()
-    try:
-        for _ in range(5):
-            seed.reset(writer)
-    finally:
-        stop.set()
-        thread.join()
-    assert errors == [] and seen and set(seen) == {16}
+    # The reader's first error, such as a missing table, stops it and is raised here by result().
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        reading = pool.submit(read)
+        try:
+            for _ in range(5):
+                seed.reset(writer)
+        finally:
+            stop.set()
+        reading.result()
+    assert seen and set(seen) == {16}
 
 
 @pytest.mark.parametrize("start", [date(2026, 1, 1), date(2027, 1, 1)], ids=["2026", "2027"])
@@ -184,12 +183,16 @@ def test_no_stage_change_comes_after_a_close_date_on_any_day(start):
         assert late == [], today
 
 
-def ordering_problems(built: dict) -> list[str]:
+def ordering_problems(built: seed.SeedData) -> list[str]:
     """Anything that refers to a record from before that record existed."""
     orgs = {r["id"]: r["created_at"] for r in built["organizations"]}
     people = {r["id"]: r["created_at"] for r in built["contacts"]}
     deal_at = {r["id"]: r["created_at"] for r in built["deals"]}
-    problems = [f"contact {c['id']}" for c in built["contacts"] if c["organization_id"] and c["created_at"] < orgs[c["organization_id"]]]
+    problems = [
+        f"contact {c['id']}"
+        for c in built["contacts"]
+        if c["organization_id"] and c["created_at"] < orgs[c["organization_id"]]
+    ]
     for d in built["deals"]:
         if d["organization_id"] and d["created_at"] < orgs[d["organization_id"]]:
             problems.append(f"deal {d['id']} before its organization")

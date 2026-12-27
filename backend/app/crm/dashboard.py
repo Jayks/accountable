@@ -1,6 +1,7 @@
 """Every dashboard figure in one response (R10, C7, C8)."""
 
 from datetime import date, timedelta
+from typing import TypedDict
 
 from fastapi import APIRouter
 from sqlalchemy import Connection, select
@@ -8,12 +9,19 @@ from sqlalchemy import Connection, select
 from backend.app.core import clock
 from backend.app.core.db import Conn
 from backend.app.crm import stages, timelines
-from backend.app.crm.tables import activities, contacts, deals, organizations
+from backend.app.crm.tables import activities, deals
 
 router = APIRouter(tags=["dashboard"])
 
 UPCOMING_DAYS = 14
 RECENT_COUNT = 5
+
+
+class MonthFigures(TypedDict):
+    month: str
+    won_count: int
+    won_value: int
+    lost_count: int
 
 
 def _month_start(d: date, back: int = 0) -> date:
@@ -25,17 +33,19 @@ def _month_key(d: date) -> str:
     return f"{d.year}-{d.month:02d}"
 
 
-def _months(conn: Connection, today: date) -> list[dict]:
+def _months(conn: Connection, today: date) -> list[MonthFigures]:
     """12 months ending with the current one, zero-filled.
 
     A closed deal counts in the month it closed. The form can save a Won or Lost deal with a close
     date after today (concern 23); it has already closed, so it counts in the current month.
     """
-    buckets = {}
+    buckets: dict[str, MonthFigures] = {}
     for back in range(11, -1, -1):
         key = _month_key(_month_start(today, back))
         buckets[key] = {"month": key, "won_count": 0, "won_value": 0, "lost_count": 0}
-    rows = conn.execute(select(deals.c.stage, deals.c.value, deals.c.close_date).where(deals.c.stage.in_(stages.CLOSED_KEYS))).all()
+    rows = conn.execute(
+        select(deals.c.stage, deals.c.value, deals.c.close_date).where(deals.c.stage.in_(stages.CLOSED_KEYS))
+    ).all()
     for r in rows:
         bucket = buckets.get(_month_key(min(r.close_date, today)))
         if bucket is None:

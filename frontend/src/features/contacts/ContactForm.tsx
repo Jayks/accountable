@@ -25,7 +25,15 @@ type Props = {
 export function ContactForm({ open, onOpenChange, contact, organizationId, onSaved }: Props) {
   const save = useSaveContact();
   const organizations = useOrganizations();
-  const { register, handleSubmit, reset, setError, setValue, getValues, formState: { errors } } = useForm<ContactValues>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    setValue,
+    getValues,
+    formState: { errors },
+  } = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: blank,
   });
@@ -74,10 +82,21 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
             <input id="contact-name" className="input" aria-invalid={!!errors.name} {...register("name")} />
           </Field>
           <Field label="Email" htmlFor="contact-email" required error={errors.email?.message} gap={missingEmail}>
-            <input id="contact-email" className="input" type="email" aria-invalid={!!errors.email} {...register("email")} />
+            <input
+              id="contact-email"
+              className="input"
+              type="email"
+              aria-invalid={!!errors.email}
+              {...register("email")}
+            />
           </Field>
           <Field label="Organization" htmlFor="contact-org" required error={errors.organization_id?.message} gap={gap}>
-            <select id="contact-org" className="select" aria-invalid={!!errors.organization_id} {...register("organization_id")}>
+            <select
+              id="contact-org"
+              className="select"
+              aria-invalid={!!errors.organization_id}
+              {...register("organization_id")}
+            >
               <option value="">Choose an organization</option>
               {organizations.data?.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -88,10 +107,21 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
           </Field>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <Field label="Job title" htmlFor="contact-title" error={errors.job_title?.message}>
-              <input id="contact-title" className="input" aria-invalid={!!errors.job_title} {...register("job_title")} />
+              <input
+                id="contact-title"
+                className="input"
+                aria-invalid={!!errors.job_title}
+                {...register("job_title")}
+              />
             </Field>
             <Field label="Phone" htmlFor="contact-phone" error={errors.phone?.message}>
-              <input id="contact-phone" className="input" type="tel" aria-invalid={!!errors.phone} {...register("phone")} />
+              <input
+                id="contact-phone"
+                className="input"
+                type="tel"
+                aria-invalid={!!errors.phone}
+                {...register("phone")}
+              />
             </Field>
           </div>
           <Field label="Status" htmlFor="contact-status" required error={errors.status?.message}>

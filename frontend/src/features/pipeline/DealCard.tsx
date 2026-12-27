@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 
 import { compactMoney, initials, shortDate } from "../../shared/format";
 import { LateBadge } from "../deals/LateBadge";
@@ -31,7 +31,11 @@ export function CardBody({ deal }: { deal: Deal }) {
           </span>
         )}
         <span className={styles.cardDate}>
-          {deal.late ? <LateBadge label={`Late · ${shortDate(deal.close_date)}`} /> : <span className="mono">{shortDate(deal.close_date)}</span>}
+          {deal.late ? (
+            <LateBadge label={`Late · ${shortDate(deal.close_date)}`} />
+          ) : (
+            <span className="mono">{shortDate(deal.close_date)}</span>
+          )}
         </span>
       </div>
       {deal.stage === "lost" && deal.lost_reason && <div className={styles.reason}>Reason: {deal.lost_reason}</div>}
@@ -41,9 +45,14 @@ export function CardBody({ deal }: { deal: Deal }) {
 
 /** A card on the board: draggable, and also a drop target so a drop can say where it lands. */
 export function DealCard({ deal }: { deal: Deal }) {
-  const navigate = useNavigate();
   const id = `card:${deal.id}`;
-  const { attributes, listeners, setNodeRef: dragRef, setActivatorNodeRef, isDragging } = useDraggable({ id, data: { dealId: deal.id } });
+  const {
+    attributes,
+    listeners,
+    setNodeRef: dragRef,
+    setActivatorNodeRef,
+    isDragging,
+  } = useDraggable({ id, data: { dealId: deal.id } });
   const { setNodeRef: dropRef } = useDroppable({ id, data: { type: "card", stage: deal.stage, dealId: deal.id } });
   return (
     <div
@@ -56,10 +65,6 @@ export function DealCard({ deal }: { deal: Deal }) {
       }}
       className={`${styles.card} ${isDragging ? styles.ghost : ""}`}
       data-deal-id={deal.id}
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest("a")) return;
-        navigate(`/deals/${deal.id}`);
-      }}
       {...attributes}
       {...listeners}
     >

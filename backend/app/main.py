@@ -6,10 +6,9 @@ from fastapi import FastAPI
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.app.core import clock, config, errors
-from backend.app.core.db import make_engine, metadata
+from backend.app.core.db import make_engine
 from backend.app.crm import router as crm_router
-from backend.app.crm import seed, tables  # noqa: F401  tables registers the CRM tables on the metadata
-
+from backend.app.crm import seed, tables
 
 LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "testserver"]  # testserver: FastAPI's TestClient
 
@@ -22,7 +21,8 @@ async def lifespan(app: FastAPI):
     app.state.engine = engine
     try:
         with engine.begin() as conn:
-            metadata.create_all(conn)
+            # Through tables, whose import registers the CRM tables on the shared metadata.
+            tables.metadata.create_all(conn)
             if is_new:
                 seed.load(conn)
     except Exception:

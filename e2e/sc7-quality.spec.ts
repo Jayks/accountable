@@ -1,14 +1,16 @@
 import { mkdirSync } from "node:fs";
 
+import type { APIRequestContext } from "@playwright/test";
+
 import { test, expect } from "./fixtures";
 import { apiGet, boardCard, boardOrder, dialog, region, stageDeals } from "./helpers";
 
 const SHOTS = "test-results/screens";
 
-async function screens(request: any) {
-  const [org] = await apiGet<any[]>(request, "/organizations");
-  const [contact] = await apiGet<any[]>(request, "/contacts");
-  const [deal] = await apiGet<any[]>(request, "/deals");
+async function screens(request: APIRequestContext) {
+  const [org] = await apiGet(request, "/organizations");
+  const [contact] = await apiGet(request, "/contacts");
+  const [deal] = await apiGet(request, "/deals");
   return [
     ["dashboard", "/"],
     ["organizations", "/organizations"],
@@ -30,7 +32,9 @@ test("no screen scrolls sideways at 1280px or 1024px, and each is saved as a scr
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.waitForTimeout(250); // charts and fonts settle
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
       expect(overflow, `${name} at ${width}px`).toBeLessThanOrEqual(0);
       await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
     }
@@ -42,8 +46,11 @@ test("the brand fonts come from the app itself", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Good");
   await expect(page.locator(".mono").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, "")));
-  for (const family of ["Instrument Sans", "Instrument Serif", "JetBrains Mono"]) expect(loaded, family).toContain(family);
+  const loaded = await page.evaluate(() =>
+    [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, "")),
+  );
+  for (const family of ["Instrument Sans", "Instrument Serif", "JetBrains Mono"])
+    expect(loaded, family).toContain(family);
 });
 
 test("every screen loads within a second after a warm-up visit", async ({ page, request }) => {
@@ -58,19 +65,26 @@ test("every screen loads within a second after a warm-up visit", async ({ page, 
   }
 });
 
-test("keyboard: tab through the shell, a table and a form dialog; focus is visible; Escape closes", async ({ page }) => {
+test("keyboard: tab through the shell, a table and a form dialog; focus is visible; Escape closes", async ({
+  page,
+}) => {
   await page.goto("/organizations");
   await expect(page.getByRole("heading", { name: "Organizations", level: 1 })).toBeVisible();
-  const focused = () => page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el || el === document.body) return null;
-    const shows = (node: Element) => {
-      const style = getComputedStyle(node);
-      return style.boxShadow !== "none" || (style.outlineStyle !== "none" && style.outlineWidth !== "0px");
-    };
-    // a field may draw its ring on the wrapper around it
-    return { tag: el.tagName, label: el.getAttribute("aria-label") || el.textContent?.trim().slice(0, 30), ring: shows(el) || (!!el.parentElement && shows(el.parentElement)) };
-  });
+  const focused = () =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return null;
+      const shows = (node: Element) => {
+        const style = getComputedStyle(node);
+        return style.boxShadow !== "none" || (style.outlineStyle !== "none" && style.outlineWidth !== "0px");
+      };
+      // a field may draw its ring on the wrapper around it
+      return {
+        tag: el.tagName,
+        label: el.getAttribute("aria-label") || el.textContent?.trim().slice(0, 30),
+        ring: shows(el) || (!!el.parentElement && shows(el.parentElement)),
+      };
+    });
   const seen: string[] = [];
   for (let i = 0; i < 9; i++) {
     await page.keyboard.press("Tab");
@@ -91,7 +105,10 @@ test("keyboard: tab through the shell, a table and a form dialog; focus is visib
   await expect(page.getByRole("button", { name: "New organization" })).toBeFocused(); // focus returns
 });
 
-test("keyboard on the board: pick up, move across and within a column, drop, reload; Escape puts it back", async ({ page, request }) => {
+test("keyboard on the board: pick up, move across and within a column, drop, reload; Escape puts it back", async ({
+  page,
+  request,
+}) => {
   const [deal] = await stageDeals(request, "new");
   await page.goto("/pipeline");
   const press = async (k: string) => {
@@ -121,7 +138,10 @@ test("keyboard on the board: pick up, move across and within a column, drop, rel
   expect(await boardOrder(page, "Qualified")).toEqual(expected);
 });
 
-test("keyboard on the board: Enter on a card's deal name opens the deal instead of picking the card up (R7.2)", async ({ page, request }) => {
+test("keyboard on the board: Enter on a card's deal name opens the deal instead of picking the card up (R7.2)", async ({
+  page,
+  request,
+}) => {
   const [deal] = await stageDeals(request, "new");
   await page.goto("/pipeline");
   await boardCard(page, deal.id).getByRole("link", { name: deal.name }).focus();

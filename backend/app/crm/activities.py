@@ -11,7 +11,7 @@ from backend.app.core import clock
 from backend.app.core.db import Conn
 from backend.app.core.errors import FieldError
 from backend.app.core.validators import Text
-from backend.app.crm.records import get_or_404, require_exists
+from backend.app.crm.records import get_or_404, inserted_id, require_exists
 from backend.app.crm.tables import activities, contacts, deals
 
 router = APIRouter(prefix="/activities", tags=["activities"])
@@ -72,8 +72,10 @@ def _check_links(conn: Connection, body: ActivityIn) -> None:
 def create_activity(body: ActivityIn, conn: Conn) -> dict:
     _check_links(conn, body)
     now = clock.now()
-    result = conn.execute(insert(activities).values(**body.model_dump(), follow_up_done=False, created_at=now, updated_at=now))
-    return get_activity(conn, result.inserted_primary_key[0])
+    result = conn.execute(
+        insert(activities).values(**body.model_dump(), follow_up_done=False, created_at=now, updated_at=now)
+    )
+    return get_activity(conn, inserted_id(result))
 
 
 @router.get("/{activity_id}")
@@ -86,9 +88,7 @@ def update_activity(activity_id: int, body: ActivityIn, conn: Conn) -> dict:
     activity = get_or_404(conn, activities, activity_id)
     _check_links(conn, body)
     values = body.model_dump()
-    if values["follow_up_date"] is None:
-        values["follow_up_done"] = False
-    elif values["follow_up_date"] != activity.follow_up_date:
+    if values["follow_up_date"] is None or values["follow_up_date"] != activity.follow_up_date:
         values["follow_up_done"] = False
     conn.execute(update(activities).where(activities.c.id == activity_id).values(**values, updated_at=clock.now()))
     return get_activity(conn, activity_id)
@@ -100,7 +100,9 @@ def set_follow_up(activity_id: int, body: FollowUpIn, conn: Conn) -> dict:
     if activity.follow_up_date is None:
         raise FieldError("done", "This activity has no follow-up")
     conn.execute(
-        update(activities).where(activities.c.id == activity_id).values(follow_up_done=body.done, updated_at=clock.now())
+        update(activities)
+        .where(activities.c.id == activity_id)
+        .values(follow_up_done=body.done, updated_at=clock.now())
     )
     return get_activity(conn, activity_id)
 

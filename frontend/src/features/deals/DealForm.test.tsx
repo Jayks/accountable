@@ -17,8 +17,20 @@ const CONTACTS = [
 ];
 
 const EXISTING: Deal = {
-  id: 7, name: "Renewal", organization_id: 1, organization_name: "Acme", contact_id: 10, contact_name: "Ann Archer",
-  stage: "proposal", value: 20000, probability: 50, expected_revenue: 10000, close_date: "2027-02-01", lost_reason: null, position: 0, late: false,
+  id: 7,
+  name: "Renewal",
+  organization_id: 1,
+  organization_name: "Acme",
+  contact_id: 10,
+  contact_name: "Ann Archer",
+  stage: "proposal",
+  value: 20000,
+  probability: 50,
+  expected_revenue: 10000,
+  close_date: "2027-02-01",
+  lost_reason: null,
+  position: 0,
+  late: false,
 };
 
 let sent: { method: string; url: string; body: Record<string, unknown> }[] = [];
@@ -34,7 +46,8 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+      const json = (data: unknown, status = 200) =>
+        new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
       if (init?.method === "POST" || init?.method === "PUT") {
         sent.push({ method: init.method, url, body: JSON.parse(String(init.body)) });
         return failWith ? json(failWith.body, failWith.status) : json({ ...EXISTING, id: 99 }, 201);
@@ -62,7 +75,8 @@ function setup(props: Partial<ComponentProps<typeof DealForm>> = {}) {
 }
 
 const field = (name: string) => screen.getByLabelText(new RegExp(`^${name}`));
-const waitForOptions = () => waitFor(() => expect(within(field("Organization")).getAllByRole("option").length).toBeGreaterThan(1));
+const waitForOptions = () =>
+  waitFor(() => expect(within(field("Organization")).getAllByRole("option").length).toBeGreaterThan(1));
 
 test("a new deal starts with the defaults (R5.7)", async () => {
   setup();
@@ -104,14 +118,24 @@ test("a probability edited after the stage change is kept and sent (C19)", async
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0].method).toBe("POST");
-  expect(sent[0].body).toMatchObject({ name: "Big one", organization_id: 1, contact_id: 10, stage: "qualified", value: 48500, probability: 42, close_date: "2027-01-25" });
+  expect(sent[0].body).toMatchObject({
+    name: "Big one",
+    organization_id: 1,
+    contact_id: 10,
+    stage: "qualified",
+    value: 48500,
+    probability: 42,
+    close_date: "2027-01-25",
+  });
 });
 
 test("required fields are marked (R5.2)", async () => {
   setup();
   await waitForOptions();
   for (const label of ["Name", "Organization", "Main contact", "Stage", "Close date", "Value", "Probability"]) {
-    expect(screen.getByText(new RegExp(`^${label}`), { selector: "label" }).querySelector('[aria-hidden="true"]')).not.toBeNull();
+    expect(
+      screen.getByText(new RegExp(`^${label}`), { selector: "label" }).querySelector('[aria-hidden="true"]'),
+    ).not.toBeNull();
   }
 });
 
@@ -125,7 +149,12 @@ test("saving with required fields empty keeps the dialog open and says what is w
 });
 
 test("a 422 from the server is shown next to the field", async () => {
-  failWith = { status: 422, body: { detail: [{ loc: ["body", "value"], msg: "Enter a whole number from 0 to 100,000,000", type: "value_error" }] } };
+  failWith = {
+    status: 422,
+    body: {
+      detail: [{ loc: ["body", "value"], msg: "Enter a whole number from 0 to 100,000,000", type: "value_error" }],
+    },
+  };
   const { user } = setup({ deal: EXISTING });
   await waitForOptions();
   await user.click(screen.getByRole("button", { name: "Save" }));
@@ -134,7 +163,9 @@ test("a 422 from the server is shown next to the field", async () => {
 });
 
 test("gaps are marked when a deal has no organization or main contact (R5.6)", async () => {
-  const { user } = setup({ deal: { ...EXISTING, organization_id: null, organization_name: null, contact_id: null, contact_name: null } });
+  const { user } = setup({
+    deal: { ...EXISTING, organization_id: null, organization_name: null, contact_id: null, contact_name: null },
+  });
   await waitForOptions();
   expect(screen.getByText("No organization. Choose one to save.")).toBeInTheDocument();
   expect(screen.getByText("No main contact. Choose one to save.")).toBeInTheDocument();
@@ -146,7 +177,10 @@ test("gaps are marked when a deal has no organization or main contact (R5.6)", a
 test("contacts are limited to the chosen organization until 'Show all contacts' is on (C6)", async () => {
   const { user } = setup();
   await waitForOptions();
-  const contacts = () => within(field("Main contact")).getAllByRole("option").map((o) => o.textContent);
+  const contacts = () =>
+    within(field("Main contact"))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
   expect(contacts()).toEqual(["Choose an organization first"]);
   await user.selectOptions(field("Organization"), "Acme");
   expect(contacts()).toEqual(["Choose a contact", "Ann Archer", "Bob Baker"]);

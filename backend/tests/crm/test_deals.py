@@ -3,15 +3,35 @@ def test_create_get_update(client, make):
     ann = make.contact(org, name="Ann")
     r = client.post(
         "/api/deals",
-        json={"name": "Renewal", "organization_id": org["id"], "contact_id": ann["id"], "stage": "proposal", "value": 48500, "close_date": "2027-02-01"},
+        json={
+            "name": "Renewal",
+            "organization_id": org["id"],
+            "contact_id": ann["id"],
+            "stage": "proposal",
+            "value": 48500,
+            "close_date": "2027-02-01",
+        },
     )
     assert r.status_code == 201
     deal = r.json()
     assert deal["probability"] == 50  # the stage's usual one
     assert (deal["organization_name"], deal["contact_name"]) == ("Acme", "Ann")
-    body = {"name": "Renewal 2", "organization_id": org["id"], "contact_id": ann["id"], "stage": "proposal", "value": 50000, "probability": 60, "close_date": "2027-03-01"}
+    body = {
+        "name": "Renewal 2",
+        "organization_id": org["id"],
+        "contact_id": ann["id"],
+        "stage": "proposal",
+        "value": 50000,
+        "probability": 60,
+        "close_date": "2027-03-01",
+    }
     updated = client.put(f"/api/deals/{deal['id']}", json=body).json()
-    assert (updated["name"], updated["value"], updated["probability"], updated["close_date"]) == ("Renewal 2", 50000, 60, "2027-03-01")
+    assert (updated["name"], updated["value"], updated["probability"], updated["close_date"]) == (
+        "Renewal 2",
+        50000,
+        60,
+        "2027-03-01",
+    )
 
 
 def test_expected_revenue_is_rounded_to_whole_dollars(client, make):

@@ -36,17 +36,29 @@ export function GlobalSearch() {
         {
           title: "Organizations",
           icon: <Building2 size={14} aria-hidden="true" />,
-          items: data.organizations.map((o) => ({ to: `/organizations/${o.id}`, name: o.name, context: o.industry ?? "Organization" })),
+          items: data.organizations.map((o) => ({
+            to: `/organizations/${o.id}`,
+            name: o.name,
+            context: o.industry ?? "Organization",
+          })),
         },
         {
           title: "Contacts",
           icon: <User size={14} aria-hidden="true" />,
-          items: data.contacts.map((c) => ({ to: `/contacts/${c.id}`, name: c.name, context: c.organization_name ?? "No organization" })),
+          items: data.contacts.map((c) => ({
+            to: `/contacts/${c.id}`,
+            name: c.name,
+            context: c.organization_name ?? "No organization",
+          })),
         },
         {
           title: "Deals",
           icon: <Handshake size={14} aria-hidden="true" />,
-          items: data.deals.map((d) => ({ to: `/deals/${d.id}`, name: d.name, context: `${stageLabel(d.stage)} · ${compactMoney(d.value)}${d.organization_name ? ` · ${d.organization_name}` : ""}` })),
+          items: data.deals.map((d) => ({
+            to: `/deals/${d.id}`,
+            name: d.name,
+            context: `${stageLabel(d.stage)} · ${compactMoney(d.value)}${d.organization_name ? ` · ${d.organization_name}` : ""}`,
+          })),
         },
       ].filter((g) => g.items.length > 0)
     : [];

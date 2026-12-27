@@ -29,7 +29,14 @@ test("only the lines that apply are shown", () => {
 
 test("the dialog names the record", () => {
   render(
-    <ConfirmDeleteDialog open onOpenChange={() => {}} kind="organization" name="Northwind Freight" preview={{ contacts: 4, deals: 3 }} onConfirm={() => {}} />,
+    <ConfirmDeleteDialog
+      open
+      onOpenChange={() => {}}
+      kind="organization"
+      name="Northwind Freight"
+      preview={{ contacts: 4, deals: 3 }}
+      onConfirm={() => {}}
+    />,
   );
   expect(screen.getByRole("dialog", { name: "Delete Northwind Freight?" })).toBeInTheDocument();
   expect(screen.getByText("4 contacts and 3 deals will be left with no organization.")).toBeInTheDocument();
@@ -38,7 +45,15 @@ test("the dialog names the record", () => {
 
 test("a preview that failed says so, and Delete stays off", () => {
   render(
-    <ConfirmDeleteDialog open onOpenChange={() => {}} kind="contact" name="Priya" preview={undefined} error="This contact no longer exists." onConfirm={() => {}} />,
+    <ConfirmDeleteDialog
+      open
+      onOpenChange={() => {}}
+      kind="contact"
+      name="Priya"
+      preview={undefined}
+      error="This contact no longer exists."
+      onConfirm={() => {}}
+    />,
   );
   expect(screen.getByRole("alert")).toHaveTextContent("This contact no longer exists.");
   expect(screen.queryByText("Checking what this affects…")).toBeNull();

@@ -6,9 +6,15 @@ def move(client, deal, stage, index=0, **kw):
 
 def put(client, deal, **kw):
     body = {
-        "name": deal["name"], "organization_id": deal["organization_id"], "contact_id": deal["contact_id"],
-        "stage": deal["stage"], "value": deal["value"], "probability": deal["probability"],
-        "close_date": deal["close_date"], "lost_reason": deal["lost_reason"], **kw,
+        "name": deal["name"],
+        "organization_id": deal["organization_id"],
+        "contact_id": deal["contact_id"],
+        "stage": deal["stage"],
+        "value": deal["value"],
+        "probability": deal["probability"],
+        "close_date": deal["close_date"],
+        "lost_reason": deal["lost_reason"],
+        **kw,
     }
     r = client.put(f"/api/deals/{deal['id']}", json=body)
     assert r.status_code == 200, r.text

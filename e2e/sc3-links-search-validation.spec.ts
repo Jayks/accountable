@@ -1,12 +1,15 @@
 import { test, expect } from "./fixtures";
-import { apiGet, apiSend, dialog, expectToast, rowAction, tableRow } from "./helpers";
+import { apiCreate, apiGet, apiSend, dialog, expectToast, tableRow } from "./helpers";
 
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 test.describe("organization page", () => {
-  test("details, open figures, linked lists, timeline, and a refresh and back button keep it", async ({ page, request }) => {
+  test("details, open figures, linked lists, timeline, and a refresh and back button keep it", async ({
+    page,
+    request,
+  }) => {
     const orgs = await apiGet(request, "/organizations");
-    const target = orgs.find((o: any) => o.contact_count >= 2 && o.open_deal_count >= 1);
+    const target = orgs.find((o) => o.contact_count >= 2 && o.open_deal_count >= 1);
     const detail = await apiGet(request, `/organizations/${target.id}`);
     const timeline = await apiGet(request, `/organizations/${target.id}/timeline`);
 
@@ -21,8 +24,10 @@ test.describe("organization page", () => {
     const site = page.getByRole("link", { name: target.website.replace("https://", "") });
     await expect(site).toHaveAttribute("target", "_blank");
 
-    for (const c of detail.contacts) await expect(page.getByRole("link", { name: c.name, exact: true }).first()).toBeVisible();
-    for (const d of detail.deals) await expect(page.getByRole("link", { name: d.name, exact: true }).first()).toBeVisible();
+    for (const c of detail.contacts)
+      await expect(page.getByRole("link", { name: c.name, exact: true }).first()).toBeVisible();
+    for (const d of detail.deals)
+      await expect(page.getByRole("link", { name: d.name, exact: true }).first()).toBeVisible();
 
     // combined timeline: every activity once, plus stage changes
     const entries = page.getByRole("list").last().getByRole("listitem");
@@ -60,7 +65,7 @@ test.describe("organization page", () => {
   });
 
   test("Edit changes the page, and Delete returns to the table", async ({ page, request }) => {
-    const org = await apiSend(request, "post", "/organizations", { name: "Short Lived Co" });
+    const org = await apiCreate(request, "/organizations", { name: "Short Lived Co" });
     await page.goto(`/organizations/${org.id}`);
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await dialog(page).getByLabel("Name").fill("Short Lived Renamed");
@@ -78,18 +83,21 @@ test.describe("organization page", () => {
 test.describe("contact page", () => {
   test("shows the contact, a mailto link, the organization link and their deals", async ({ page, request }) => {
     const contacts = await apiGet(request, "/contacts");
-    const target = contacts.find((c: any) => c.organization_id);
+    const target = contacts.find((c) => c.organization_id);
     const detail = await apiGet(request, `/contacts/${target.id}`);
     await page.goto(`/contacts/${target.id}`);
     await expect(page.getByRole("heading", { name: target.name, level: 1 })).toBeVisible();
     await expect(page.getByRole("link", { name: target.email })).toHaveAttribute("href", `mailto:${target.email}`);
-    await expect(page.getByRole("link", { name: target.organization_name, exact: true }).first()).toHaveAttribute("href", `/organizations/${target.organization_id}`);
+    await expect(page.getByRole("link", { name: target.organization_name, exact: true }).first()).toHaveAttribute(
+      "href",
+      `/organizations/${target.organization_id}`,
+    );
     for (const d of detail.deals) await expect(page.getByRole("link", { name: d.name })).toBeVisible();
     await expect(page.getByRole("button", { name: "Log activity" })).toBeVisible();
   });
 
   test("a contact with no organization shows the gap, and the full edit needs it filled", async ({ page, request }) => {
-    const target = (await apiGet(request, "/contacts")).find((c: any) => c.organization_id === null);
+    const target = (await apiGet(request, "/contacts")).find((c) => c.organization_id === null);
     await page.goto(`/contacts/${target.id}`);
     await expect(page.getByText("No organization")).toBeVisible();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -116,7 +124,7 @@ test.describe("contact page", () => {
 test.describe("deal page", () => {
   test("an open deal shows 'Expected close', and a late one the Late badge", async ({ page, request }) => {
     const deals = await apiGet(request, "/deals");
-    const late = deals.find((d: any) => d.late);
+    const late = deals.find((d) => d.late);
     await page.goto(`/deals/${late.id}`);
     await expect(page.getByRole("heading", { name: late.name, level: 1 })).toBeVisible();
     await expect(page.getByText("Expected close")).toBeVisible();
@@ -130,8 +138,8 @@ test.describe("deal page", () => {
 
   test("a closed deal shows 'Closed', and a lost deal its reason", async ({ page, request }) => {
     const deals = await apiGet(request, "/deals");
-    const won = deals.find((d: any) => d.stage === "won");
-    const lost = deals.find((d: any) => d.stage === "lost" && d.lost_reason);
+    const won = deals.find((d) => d.stage === "won");
+    const lost = deals.find((d) => d.stage === "lost" && d.lost_reason);
     await page.goto(`/deals/${won.id}`);
     await expect(page.getByText("Closed", { exact: true })).toBeVisible();
     await expect(page.getByText("Expected close")).toHaveCount(0);
@@ -154,7 +162,7 @@ test.describe("deal page", () => {
   });
 
   test("a deal with gaps still takes quick changes, but the full form needs them filled", async ({ page, request }) => {
-    const deal = (await apiGet(request, "/deals")).find((d: any) => d.stage === "new" && d.organization_id);
+    const deal = (await apiGet(request, "/deals")).find((d) => d.stage === "new" && d.organization_id);
     await apiSend(request, "delete", `/organizations/${deal.organization_id}`);
     await apiSend(request, "delete", `/contacts/${deal.contact_id}`);
     await page.goto(`/deals/${deal.id}`);
@@ -173,8 +181,8 @@ test.describe("deal page", () => {
 
 test.describe("global search", () => {
   test("finds each kind with its context, opens the result and clears the box", async ({ page, request }) => {
-    const org = (await apiGet(request, "/organizations")).find((o: any) => o.industry);
-    const contact = (await apiGet(request, "/contacts")).find((c: any) => c.organization_name);
+    const org = (await apiGet(request, "/organizations")).find((o) => o.industry);
+    const contact = (await apiGet(request, "/contacts")).find((c) => c.organization_name);
     const deal = (await apiGet(request, "/deals"))[0];
     const box = page.getByRole("searchbox", { name: /Search organizations, contacts and deals/ });
     await page.goto("/");
@@ -183,12 +191,17 @@ test.describe("global search", () => {
     const results = page.getByLabel("Search results");
     await expect(results.getByRole("link", { name: new RegExp(org.name) })).toBeVisible();
     await expect(results.getByRole("link", { name: new RegExp(org.industry) }).first()).toBeVisible();
-    await results.getByRole("link", { name: new RegExp(org.name) }).first().click();
+    await results
+      .getByRole("link", { name: new RegExp(org.name) })
+      .first()
+      .click();
     await expect(page).toHaveURL(new RegExp(`/organizations/${org.id}$`));
     await expect(box).toHaveValue("");
 
     await box.fill(contact.name.split(" ")[1]);
-    const contactLink = results.getByRole("link", { name: new RegExp(`${contact.name}.*${contact.organization_name}`) });
+    const contactLink = results.getByRole("link", {
+      name: new RegExp(`${contact.name}.*${contact.organization_name}`),
+    });
     await expect(contactLink).toBeVisible();
     await contactLink.click();
     await expect(page).toHaveURL(new RegExp(`/contacts/${contact.id}$`));
@@ -211,7 +224,9 @@ test.describe("global search", () => {
     await box.fill("a");
     await expect(page.getByLabel("Search results").getByRole("link").first()).toBeVisible();
     for (const group of ["Organizations", "Contacts", "Deals"]) {
-      expect(await page.getByLabel("Search results").getByRole("region", { name: group }).getByRole("link").count()).toBeLessThanOrEqual(5);
+      expect(
+        await page.getByLabel("Search results").getByRole("region", { name: group }).getByRole("link").count(),
+      ).toBeLessThanOrEqual(5);
     }
     await box.press("Escape");
     await expect(page.getByLabel("Search results")).toHaveCount(0);
@@ -233,7 +248,11 @@ test.describe("validation", () => {
     await dialog(page).getByLabel("Email").fill("nope");
     await dialog(page).getByLabel("Phone").fill("12");
     await dialog(page).getByRole("button", { name: "Save" }).click();
-    for (const message of ["This field is required", "Enter an email address", "Enter a phone number with 7 to 20 digits"]) {
+    for (const message of [
+      "This field is required",
+      "Enter an email address",
+      "Enter a phone number with 7 to 20 digits",
+    ]) {
       await expect(dialog(page)).toContainText(message);
     }
     await expect(dialog(page).getByRole("alert")).toHaveCount(4); // name, email, organization, phone
@@ -248,7 +267,11 @@ test.describe("validation", () => {
     expectFailedResponses(422);
     await page.route("**/api/organizations", async (route) => {
       if (route.request().method() !== "POST") return route.continue();
-      await route.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify({ detail: [{ loc: ["body", "name"], msg: "That name is taken", type: "value_error" }] }) });
+      await route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: [{ loc: ["body", "name"], msg: "That name is taken", type: "value_error" }] }),
+      });
     });
     await page.goto("/organizations");
     await page.getByRole("button", { name: "New organization" }).click();

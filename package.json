@@ -16,12 +16,32 @@
     "seed": "uv run python -m backend.app.crm.seed",
     "pretest": "node scripts/setup.mjs",
     "test": "node scripts/test.mjs",
-    "test:frontend": "npm run test -w frontend",
-    "test:backend": "uv run pytest",
-    "test:e2e": "playwright test"
+    "test:frontend": "npm run test:coverage -w frontend",
+    "test:backend": "uv run pytest --cov",
+    "test:e2e": "playwright test",
+    "precheck": "node scripts/setup.mjs",
+    "check": "node scripts/check.mjs",
+    "precheck:quick": "node scripts/setup.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "prettier --write . && uv run ruff format",
+    "check:prettier": "prettier --check .",
+    "check:eslint": "eslint --max-warnings 0 .",
+    "check:tsc": "npm run typecheck -w frontend",
+    "check:ruff-format": "uv run ruff format --check",
+    "check:ruff": "uv run ruff check",
+    "check:ty": "uv run ty check",
+    "check:secrets": "gitleaks git --no-banner --redact -c .gitleaks.toml && gitleaks dir --no-banner --redact -c .gitleaks.toml ."
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.1",
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0"
   }
 }

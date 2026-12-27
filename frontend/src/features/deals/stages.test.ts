@@ -1,4 +1,4 @@
-import { BY_KEY, OPEN_STAGES, STAGES, usualProbability } from "./stages";
+import { BY_KEY, isOpenStage, OPEN_STAGES, stageLabel, STAGES, usualProbability } from "./stages";
 
 test("stages run in the order of the board", () => {
   expect(STAGES.map((s) => s.key)).toEqual(["new", "qualified", "proposal", "negotiation", "won", "lost"]);
@@ -21,4 +21,15 @@ test("colors follow the spec (C2)", () => {
   expect(BY_KEY.negotiation.color).toBe("#118AB2");
   expect(BY_KEY.won.color).toBe("#073B4C");
   expect(BY_KEY.lost.color).toBe("#9AAEB4");
+});
+
+test("a stage's label comes from its key, and an unknown key shows as itself", () => {
+  expect(stageLabel("negotiation")).toBe("Negotiation");
+  expect(stageLabel("archived")).toBe("archived");
+});
+
+test("an unknown stage counts as closed", () => {
+  expect(isOpenStage("new")).toBe(true);
+  expect(isOpenStage("won")).toBe(false);
+  expect(isOpenStage("archived")).toBe(false);
 });

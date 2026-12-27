@@ -5,16 +5,17 @@ columns show only deals closed in the last 90 days, so a drop index there counts
 only the cards on show (concern 16); hidden deals stay after them.
 """
 
+from collections.abc import Sequence
 from datetime import date, timedelta
 
-from sqlalchemy import Connection, insert, select, update
+from sqlalchemy import Connection, Row, insert, select, update
 
 from backend.app.core import clock
 from backend.app.crm import stages
 from backend.app.crm.tables import deals, stage_changes
 
 
-def _column(conn: Connection, stage: str, exclude_id: int | None = None) -> tuple[list, list]:
+def _column(conn: Connection, stage: str, exclude_id: int | None = None) -> tuple[Sequence[Row], Sequence[Row]]:
     """(visible, hidden) rows of a stage's column, in order, without `exclude_id`."""
     query = select(deals.c.id, deals.c.position, deals.c.close_date).where(deals.c.stage == stage)
     if exclude_id is not None:

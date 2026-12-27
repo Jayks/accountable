@@ -16,15 +16,17 @@ type Props = {
 export function Dialog({ open, onOpenChange, title, description, size = "md", children }: Props) {
   // Dialogs here open from state, not from a Radix trigger, so remember what had focus and give it back.
   const opener = useRef<HTMLElement | null>(null);
-  if (open && opener.current === null && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
-    opener.current = document.activeElement;
-  }
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={styles.overlay} />
         <RadixDialog.Content
           className={`${styles.dialog} ${size === "lg" ? styles.dialogLarge : ""}`}
+          onOpenAutoFocus={() => {
+            // Radix calls this before it moves focus into the dialog, so focus is still on the opener.
+            const active = document.activeElement;
+            opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+          }}
           onCloseAutoFocus={(event) => {
             const target = opener.current;
             opener.current = null;

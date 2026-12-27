@@ -31,7 +31,13 @@ export function Funnel({ funnel }: { funnel: Dashboard["funnel"] }) {
         const d = (W - bottom) / 2;
         const colors = FILL[f.stage];
         return (
-          <div key={f.stage} className={styles.funnelRow} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} data-stage={f.stage}>
+          <div
+            key={f.stage}
+            className={styles.funnelRow}
+            onMouseEnter={() => setHover(i)}
+            onMouseLeave={() => setHover(null)}
+            data-stage={f.stage}
+          >
             <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" aria-hidden="true">
               <polygon points={`${c},0 ${W - c},0 ${W - d},${H - 2} ${d},${H - 2}`} fill={colors.fill} />
             </svg>

@@ -1,18 +1,41 @@
 import type { Deal } from "../deals/api";
-import { barShare, columnsOf, dropIndex, expectedRevenue, moveCard, moveTracker, openTotals, rollbackMove, totalsOf } from "./board";
+import {
+  barShare,
+  columnsOf,
+  dropIndex,
+  expectedRevenue,
+  moveCard,
+  moveTracker,
+  openTotals,
+  rollbackMove,
+  totalsOf,
+} from "./board";
 
 const TODAY = "2026-12-26";
 let n = 0;
 const deal = (stage: Deal["stage"], position: number, extra: Partial<Deal> = {}): Deal => ({
-  id: ++n, name: `D${n}`, organization_id: 1, organization_name: "Org", contact_id: 1, contact_name: "Ann Archer", stage,
-  value: 10000, probability: 25, expected_revenue: 2500, close_date: "2027-01-15", lost_reason: null, position, late: false, ...extra,
+  id: ++n,
+  name: `D${n}`,
+  organization_id: 1,
+  organization_name: "Org",
+  contact_id: 1,
+  contact_name: "Ann Archer",
+  stage,
+  value: 10000,
+  probability: 25,
+  expected_revenue: 2500,
+  close_date: "2027-01-15",
+  lost_reason: null,
+  position,
+  late: false,
+  ...extra,
 });
 const ids = (cards: Deal[]) => cards.map((d) => d.id);
 
-
 describe("columnsOf", () => {
   it("orders each column by position and keeps closed deals for 90 days", () => {
-    const a = deal("new", 1); const b = deal("new", 0);
+    const a = deal("new", 1);
+    const b = deal("new", 0);
     const recent = deal("won", 0, { close_date: "2026-09-27" }); // exactly 90 days ago
     const old = deal("won", 1, { close_date: "2026-09-26" });
     const c = columnsOf([a, b, recent, old], TODAY);
@@ -23,7 +46,11 @@ describe("columnsOf", () => {
 
 describe("totals", () => {
   it("adds count, value and expected revenue", () => {
-    expect(totalsOf([deal("new", 0), deal("new", 1, { value: 500, expected_revenue: 50 })])).toEqual({ count: 2, value: 10500, expected: 2550 });
+    expect(totalsOf([deal("new", 0), deal("new", 1, { value: 500, expected_revenue: 50 })])).toEqual({
+      count: 2,
+      value: 10500,
+      expected: 2550,
+    });
   });
   it("open totals leave out won and lost", () => {
     const c = columnsOf([deal("new", 0), deal("won", 0, { close_date: TODAY })], TODAY);
@@ -38,12 +65,21 @@ describe("totals", () => {
 
 describe("moveCard", () => {
   it("to another open column: usual probability and expected revenue, a stage change, close date kept", () => {
-    const a = deal("new", 0); const b = deal("qualified", 0);
+    const a = deal("new", 0);
+    const b = deal("qualified", 0);
     const after = moveCard([a, b], a.id, "proposal", 0, TODAY);
-    expect(after.find((d) => d.id === a.id)).toMatchObject({ stage: "proposal", probability: 50, expected_revenue: 5000, close_date: "2027-01-15", position: 0 });
+    expect(after.find((d) => d.id === a.id)).toMatchObject({
+      stage: "proposal",
+      probability: 50,
+      expected_revenue: 5000,
+      close_date: "2027-01-15",
+      position: 0,
+    });
   });
   it("renumbers both columns", () => {
-    const a = deal("new", 0); const b = deal("new", 1); const t = deal("qualified", 0);
+    const a = deal("new", 0);
+    const b = deal("new", 1);
+    const t = deal("qualified", 0);
     const after = moveCard([a, b, t], a.id, "qualified", 0, TODAY);
     expect(after.find((d) => d.id === b.id)!.position).toBe(0);
     expect(after.find((d) => d.id === t.id)!.position).toBe(1);
@@ -60,14 +96,25 @@ describe("moveCard", () => {
   it("to Won sets today and 100%; out of Won leaves the date", () => {
     const a = deal("negotiation", 0, { probability: 75, expected_revenue: 7500 });
     const won = moveCard([a], a.id, "won", 0, TODAY);
-    expect(won[0]).toMatchObject({ stage: "won", probability: 100, expected_revenue: 10000, close_date: TODAY, late: false });
+    expect(won[0]).toMatchObject({
+      stage: "won",
+      probability: 100,
+      expected_revenue: 10000,
+      close_date: TODAY,
+      late: false,
+    });
     const reopened = moveCard(won, a.id, "new", 0, "2026-12-30");
     expect(reopened[0]).toMatchObject({ stage: "new", close_date: TODAY, probability: 10 });
   });
   it("to Lost keeps the reason, and moving out clears it", () => {
     const a = deal("new", 0);
     const lost = moveCard([a], a.id, "lost", 0, TODAY, "Went with a rival");
-    expect(lost[0]).toMatchObject({ stage: "lost", lost_reason: "Went with a rival", probability: 0, expected_revenue: 0 });
+    expect(lost[0]).toMatchObject({
+      stage: "lost",
+      lost_reason: "Went with a rival",
+      probability: 0,
+      expected_revenue: 0,
+    });
     expect(moveCard(lost, a.id, "new", 0, TODAY)[0].lost_reason).toBeNull();
     expect(moveCard([deal("new", 0)], n, "lost", 0, TODAY, "")[0].lost_reason).toBeNull();
   });
@@ -122,7 +169,9 @@ describe("rollbackMove", () => {
   const byId = (deals: Deal[]) => [...deals].sort((a, b) => a.id - b.id);
 
   it("restores the old state after a failed move between columns", () => {
-    const a = deal("new", 0); const b = deal("new", 1, { probability: 40, expected_revenue: 4000 }); const c = deal("new", 2);
+    const a = deal("new", 0);
+    const b = deal("new", 1, { probability: 40, expected_revenue: 4000 });
+    const c = deal("new", 2);
     const q = deal("qualified", 0);
     const before = [a, b, c, q];
     const moved = moveCard(before, b.id, "qualified", 0, TODAY);
@@ -137,7 +186,9 @@ describe("rollbackMove", () => {
   });
 
   it("keeps a later move that is still pending", () => {
-    const a = deal("new", 0); const b = deal("new", 1); const p = deal("proposal", 0);
+    const a = deal("new", 0);
+    const b = deal("new", 1);
+    const p = deal("proposal", 0);
     const start = [a, b, p];
     const afterFirst = moveCard(start, a.id, "proposal", 1, TODAY); // fails
     const afterSecond = moveCard(afterFirst, b.id, "qualified", 0, TODAY); // still pending

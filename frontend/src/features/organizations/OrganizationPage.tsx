@@ -9,7 +9,14 @@ import { Badge } from "../../shared/ui/Badge";
 import { Button } from "../../shared/ui/Button";
 import { EmptyState, ErrorPanel } from "../../shared/ui/EmptyState";
 import { Skeleton } from "../../shared/ui/Skeleton";
-import { DetailPanel, DetailRow, Fact, RecordColumns, RecordHeader, recordStyles as styles } from "../../shared/ui/Record";
+import {
+  DetailPanel,
+  DetailRow,
+  Fact,
+  RecordColumns,
+  RecordHeader,
+  recordStyles as styles,
+} from "../../shared/ui/Record";
 import { ApiError, recordId } from "../../shared/api";
 import { Panel } from "../../shared/ui/PageTitle";
 import { Timeline } from "../activities/Timeline";
@@ -18,7 +25,7 @@ import { StatusBadge } from "../contacts/StatusBadge";
 import { DealForm } from "../deals/DealForm";
 import { LateBadge } from "../deals/LateBadge";
 import { StageBadge } from "../deals/StageBadge";
-import { useOrganization } from "./api";
+import { useOrganization, type OrganizationDetail } from "./api";
 import { OrganizationForm } from "./OrganizationForm";
 
 export function OrganizationPage() {
@@ -37,7 +44,10 @@ export function OrganizationPage() {
     return (
       <div className="page">
         <Panel>
-          <ErrorPanel message={missing ? "That organization doesn't exist." : "This page couldn't load."} onRetry={missing ? undefined : () => org.refetch()} />
+          <ErrorPanel
+            message={missing ? "That organization doesn't exist." : "This page couldn't load."}
+            onRetry={missing ? undefined : () => org.refetch()}
+          />
         </Panel>
       </div>
     );
@@ -86,71 +96,9 @@ export function OrganizationPage() {
       <RecordColumns
         left={
           <>
-            <DetailPanel title="Details">
-              <DetailRow label="Website">
-                {o.website ? (
-                  <a href={o.website} target="_blank" rel="noreferrer">
-                    {o.website.replace(/^https?:\/\//, "")}
-                  </a>
-                ) : (
-                  <span className="muted">No website</span>
-                )}
-              </DetailRow>
-              <DetailRow label="Industry">{o.industry ?? <span className="muted">Not set</span>}</DetailRow>
-              <DetailRow label="Notes">{o.notes ?? <span className="muted">No notes</span>}</DetailRow>
-            </DetailPanel>
-            <DetailPanel
-              title={`Contacts (${o.contacts.length})`}
-              action={
-                <Button size="sm" icon={<Plus size={14} />} onClick={() => setNewContact(true)}>
-                  New contact
-                </Button>
-              }
-            >
-              {o.contacts.length === 0 ? (
-                <EmptyState message="No contacts yet." />
-              ) : (
-                <ul className={styles.list}>
-                  {o.contacts.map((c) => (
-                    <li key={c.id}>
-                      <span className={styles.itemMain}>
-                        <Link to={`/contacts/${c.id}`}>{c.name}</Link>
-                        <span className={styles.itemSub}>{c.job_title ?? c.email ?? ""}</span>
-                      </span>
-                      <StatusBadge status={c.status} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </DetailPanel>
-            <DetailPanel
-              title={`Deals (${o.deals.length})`}
-              action={
-                <Button size="sm" icon={<Plus size={14} />} onClick={() => setNewDeal(true)}>
-                  New deal
-                </Button>
-              }
-            >
-              {o.deals.length === 0 ? (
-                <EmptyState message="No deals yet." />
-              ) : (
-                <ul className={styles.list}>
-                  {o.deals.map((d) => (
-                    <li key={d.id}>
-                      <span className={styles.itemMain}>
-                        <Link to={`/deals/${d.id}`}>{d.name}</Link>
-                        <span className={styles.itemSub}>{d.contact_name ?? "No main contact"}</span>
-                      </span>
-                      <span className={styles.itemEnd}>
-                        {d.late && <LateBadge />}
-                        <span className="mono">{money(d.value)}</span>
-                        <StageBadge stage={d.stage} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </DetailPanel>
+            <OrganizationDetails organization={o} />
+            <OrganizationContacts contacts={o.contacts} onNew={() => setNewContact(true)} />
+            <OrganizationDeals deals={o.deals} onNew={() => setNewDeal(true)} />
           </>
         }
         right={
@@ -176,3 +124,82 @@ export function OrganizationPage() {
   );
 }
 
+function OrganizationDetails({ organization: o }: { organization: OrganizationDetail }) {
+  return (
+    <DetailPanel title="Details">
+      <DetailRow label="Website">
+        {o.website ? (
+          <a href={o.website} target="_blank" rel="noreferrer">
+            {o.website.replace(/^https?:\/\//, "")}
+          </a>
+        ) : (
+          <span className="muted">No website</span>
+        )}
+      </DetailRow>
+      <DetailRow label="Industry">{o.industry ?? <span className="muted">Not set</span>}</DetailRow>
+      <DetailRow label="Notes">{o.notes ?? <span className="muted">No notes</span>}</DetailRow>
+    </DetailPanel>
+  );
+}
+
+function OrganizationContacts({ contacts, onNew }: { contacts: OrganizationDetail["contacts"]; onNew: () => void }) {
+  return (
+    <DetailPanel
+      title={`Contacts (${contacts.length})`}
+      action={
+        <Button size="sm" icon={<Plus size={14} />} onClick={onNew}>
+          New contact
+        </Button>
+      }
+    >
+      {contacts.length === 0 ? (
+        <EmptyState message="No contacts yet." />
+      ) : (
+        <ul className={styles.list}>
+          {contacts.map((c) => (
+            <li key={c.id}>
+              <span className={styles.itemMain}>
+                <Link to={`/contacts/${c.id}`}>{c.name}</Link>
+                <span className={styles.itemSub}>{c.job_title ?? c.email ?? ""}</span>
+              </span>
+              <StatusBadge status={c.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </DetailPanel>
+  );
+}
+
+function OrganizationDeals({ deals, onNew }: { deals: OrganizationDetail["deals"]; onNew: () => void }) {
+  return (
+    <DetailPanel
+      title={`Deals (${deals.length})`}
+      action={
+        <Button size="sm" icon={<Plus size={14} />} onClick={onNew}>
+          New deal
+        </Button>
+      }
+    >
+      {deals.length === 0 ? (
+        <EmptyState message="No deals yet." />
+      ) : (
+        <ul className={styles.list}>
+          {deals.map((d) => (
+            <li key={d.id}>
+              <span className={styles.itemMain}>
+                <Link to={`/deals/${d.id}`}>{d.name}</Link>
+                <span className={styles.itemSub}>{d.contact_name ?? "No main contact"}</span>
+              </span>
+              <span className={styles.itemEnd}>
+                {d.late && <LateBadge />}
+                <span className="mono">{money(d.value)}</span>
+                <StageBadge stage={d.stage} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </DetailPanel>
+  );
+}

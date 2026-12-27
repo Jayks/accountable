@@ -1,6 +1,7 @@
 def test_create_get_update(client):
     created = client.post(
-        "/api/organizations", json={"name": "Northwind", "industry": "Logistics", "website": "northwind.example.com", "notes": "Big"}
+        "/api/organizations",
+        json={"name": "Northwind", "industry": "Logistics", "website": "northwind.example.com", "notes": "Big"},
     )
     assert created.status_code == 201
     org = created.json()

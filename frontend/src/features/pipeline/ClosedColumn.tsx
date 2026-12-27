@@ -10,10 +10,19 @@ function Section({ stage, cards, landing }: { stage: "won" | "lost"; cards: Deal
   const info = BY_KEY[stage as StageKey];
   const totals = totalsOf(cards);
   return (
-    <DropZone stage={stage} landing={landing} label={info.label} className={`${styles.section} ${stage === "lost" ? styles.grow : ""}`}>
+    <DropZone
+      stage={stage}
+      landing={landing}
+      label={info.label}
+      className={`${styles.section} ${stage === "lost" ? styles.grow : ""}`}
+    >
       <h3 className={styles.sectionHeading}>
         <span className={styles.sectionLabel}>
-          <i className={styles.sectionDot} style={{ background: stage === "won" ? "var(--ink)" : "var(--slate)" }} aria-hidden="true" />
+          <i
+            className={styles.sectionDot}
+            style={{ background: stage === "won" ? "var(--ink)" : "var(--slate)" }}
+            aria-hidden="true"
+          />
           {info.label} · {totals.count}
         </span>
         <b className="mono">{compactMoney(totals.value)}</b>

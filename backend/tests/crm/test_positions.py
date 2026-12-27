@@ -33,7 +33,7 @@ def test_a_deal_created_in_another_stage_goes_to_the_top_of_that_stage(client, m
 
 
 def test_move_down_within_a_column_lands_exactly_where_dropped(client, make):
-    a, b, c, d, e = five(make)  # E D C B A
+    *_, e = five(make)  # E D C B A
     move(client, e, "new", 3)  # taken out of the top, it ends up fourth
     assert column(client, "new") == ["D", "C", "B", "E", "A"]
 
@@ -45,7 +45,7 @@ def test_move_up_within_a_column(client, make):
 
 
 def test_to_the_top_and_to_the_bottom(client, make):
-    a, b, c, d, e = five(make)
+    a, *_, e = five(make)
     move(client, a, "new", 0)
     assert column(client, "new") == ["A", "E", "D", "C", "B"]
     move(client, a, "new", 4)
@@ -55,7 +55,7 @@ def test_to_the_top_and_to_the_bottom(client, make):
 
 
 def test_between_columns_renumbers_both(client, make):
-    a, b, c, d, e = five(make)
+    c = five(make)[2]
     other = make.deal(stage="qualified", name="Q")
     move(client, c, "qualified", 1)
     assert column(client, "new") == ["E", "D", "B", "A"]
@@ -83,7 +83,7 @@ def test_reopening_a_closed_deal_puts_it_at_the_top_of_its_new_column(client, ma
 
 
 def test_deleting_a_deal_renumbers_its_column(client, make):
-    a, b, c, d, e = five(make)
+    c = five(make)[2]
     client.delete(f"/api/deals/{c['id']}")
     assert column(client, "new") == ["E", "D", "B", "A"]
 
@@ -95,12 +95,12 @@ def closed(make, stage, days_ago, name):
 def test_closed_sections_count_only_the_cards_on_show(client, make):
     org = make.org()
     contact = make.contact(org)
-    kw = dict(org=org, contact=contact)
-    old2 = make.deal(name="old2", stage="won", close_date="2026-03-01", **kw)
-    old1 = make.deal(name="old1", stage="won", close_date="2026-02-01", **kw)
+    kw = {"org": org, "contact": contact}
+    make.deal(name="old2", stage="won", close_date="2026-03-01", **kw)
+    make.deal(name="old1", stage="won", close_date="2026-02-01", **kw)
     w3 = make.deal(name="w3", stage="won", close_date="2026-12-01", **kw)
-    w2 = make.deal(name="w2", stage="won", close_date="2026-12-10", **kw)
-    w1 = make.deal(name="w1", stage="won", close_date="2026-12-20", **kw)
+    make.deal(name="w2", stage="won", close_date="2026-12-10", **kw)
+    make.deal(name="w1", stage="won", close_date="2026-12-20", **kw)
     assert column(client, "won") == ["w1", "w2", "w3", "old1", "old2"]  # newest created first; hidden ones follow
     new = make.deal(name="N", stage="new", **kw)
     move(client, new, "won", 1)  # between w1 and w2, counting only the three on show
@@ -113,7 +113,7 @@ def test_closed_sections_count_only_the_cards_on_show(client, make):
 
 def test_the_lost_section_works_the_same_way(client, make):
     a = closed(make, "lost", 5, "a")
-    b = closed(make, "lost", 6, "b")
+    closed(make, "lost", 6, "b")
     move(client, a, "lost", 1)
     assert column(client, "lost") == ["b", "a"]
 

@@ -11,7 +11,9 @@ WS = "\t\n\x0b\x0c\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufe
 _EDGE_WS = re.compile(f"^[{WS}]+|[{WS}]+$")
 
 EMAIL_RE = re.compile(f"^[^@{WS}]+@[^@{WS}]+\\.[^@{WS}]+$")
-WEBSITE_RE = re.compile(f"^(https?://)?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z]{{2,}}(:[0-9]+)?([/?#][^{WS}]*)?$")
+WEBSITE_RE = re.compile(
+    f"^(https?://)?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z]{{2,}}(:[0-9]+)?([/?#][^{WS}]*)?$"
+)
 PHONE_RE = re.compile(r"^[0-9 +\-().]{7,20}$")
 PHONE_MIN_DIGITS = 7
 
@@ -77,10 +79,23 @@ def _strip(value):
 # Required text. Empty or blank is "missing".
 Name = Annotated[str, BeforeValidator(_strip), StringConstraints(min_length=1), AfterValidator(_max_length(NAME_MAX))]
 Text = Annotated[str, BeforeValidator(_strip), StringConstraints(min_length=1), AfterValidator(_max_length(TEXT_MAX))]
-Email = Annotated[str, BeforeValidator(_strip), StringConstraints(min_length=1), AfterValidator(_max_length(254)), AfterValidator(check_email)]  # length first: the pattern is slow on long input
+Email = Annotated[
+    str,
+    BeforeValidator(_strip),
+    StringConstraints(min_length=1),
+    AfterValidator(_max_length(254)),
+    AfterValidator(check_email),
+]  # length first: the pattern is slow on long input
 
 # Optional text. Blank becomes None.
 OptName = Annotated[str | None, BeforeValidator(blank_to_none), AfterValidator(_max_length(NAME_MAX))]
 OptText = Annotated[str | None, BeforeValidator(blank_to_none), AfterValidator(_max_length(TEXT_MAX))]
-OptWebsite = Annotated[str | None, BeforeValidator(blank_to_none), AfterValidator(lambda v: v if v is None else check_website(v)), AfterValidator(_max_length(NAME_MAX * 2))]
-OptPhone = Annotated[str | None, BeforeValidator(blank_to_none), AfterValidator(lambda v: v if v is None else check_phone(v))]
+OptWebsite = Annotated[
+    str | None,
+    BeforeValidator(blank_to_none),
+    AfterValidator(lambda v: v if v is None else check_website(v)),
+    AfterValidator(_max_length(NAME_MAX * 2)),
+]
+OptPhone = Annotated[
+    str | None, BeforeValidator(blank_to_none), AfterValidator(lambda v: v if v is None else check_phone(v))
+]

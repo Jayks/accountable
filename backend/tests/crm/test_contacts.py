@@ -2,7 +2,14 @@ def test_create_get_update_list(client, make):
     org = make.org(name="Acme")
     r = client.post(
         "/api/contacts",
-        json={"name": "Ann", "email": "ann@acme.com", "organization_id": org["id"], "phone": "555-0100", "job_title": "CTO", "status": "customer"},
+        json={
+            "name": "Ann",
+            "email": "ann@acme.com",
+            "organization_id": org["id"],
+            "phone": "555-0100",
+            "job_title": "CTO",
+            "status": "customer",
+        },
     )
     assert r.status_code == 201
     contact = r.json()

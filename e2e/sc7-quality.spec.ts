@@ -57,11 +57,17 @@ test("every screen loads within a second after a warm-up visit", async ({ page, 
   const all = await screens(request);
   for (const [, path] of all) await page.goto(path); // warm-up
   for (const [name, path] of all) {
+    // "networkidle" waits for 500ms with no requests, so the clock stops at the last response, not when it returns.
+    let lastResponse = 0;
+    const onFinished = () => (lastResponse = Date.now());
+    page.on("requestfinished", onFinished);
     const started = Date.now();
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const headingShown = Date.now();
     await page.waitForLoadState("networkidle");
-    expect(Date.now() - started, name).toBeLessThan(1000);
+    page.off("requestfinished", onFinished);
+    expect(Math.max(headingShown, lastResponse) - started, name).toBeLessThan(1000);
   }
 });
 

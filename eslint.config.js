@@ -14,6 +14,7 @@ export default tseslint.config(
       "test-results/",
       "playwright-report/",
       ".venv/",
+      ".cache/",
       "docs/",
       "course/",
       "community_contributions/",

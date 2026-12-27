@@ -32,3 +32,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 `npm run check:quick` runs the same without the end-to-end tests, for quick feedback while you work. `npm run format` fixes the formatting. Each check is also its own `npm run check:<name>` script in `package.json`.
 
 Fix what a check finds. Don't weaken a rule, turn it off for a line, or exclude a file to get past it; if a rule doesn't suit this project, ask the user first.
+
+## Hooks
+
+- Git pre-commit (lefthook, `lefthook.yml`, installed by `npm install`): formats the staged files with Prettier and ruff format and re-stages them, then runs ESLint and ruff check on them, tsc or ty when TypeScript or Python is staged, and gitleaks on the staged changes. No tests, so it stays quick. Fix what it finds; don't skip it with `--no-verify`.
+- Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`): when Claude finishes a turn, `npm run check:quick` runs, and a failure is sent back once to fix. Any edit to a file named `.env` is blocked.

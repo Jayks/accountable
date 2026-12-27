@@ -10,6 +10,7 @@
     "frontend"
   ],
   "scripts": {
+    "prepare": "lefthook install",
     "predev": "node scripts/setup.mjs --announce",
     "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors cyan,magenta \"uv run uvicorn backend.app.main:app --port 8000\" \"npm run dev -w frontend\"",
     "preseed": "node scripts/setup.mjs",
@@ -40,6 +41,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
+    "lefthook": "^2.3.3",
     "prettier": "^3.10.3",
     "typescript": "~6.0",
     "typescript-eslint": "^8.77.0"

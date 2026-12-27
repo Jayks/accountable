@@ -1,0 +1,20 @@
+# gitleaks scans the git history and the working tree with its default rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The git-ignored .env, and installed or generated folders that aren't the repo's own code"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)dist/''',
+  '''(^|/)coverage/''',
+  '''(^|/)htmlcov/''',
+  '''(^|/)test-results/''',
+  '''(^|/)playwright-report/''',
+  '''(^|/)\.playwright-mcp/''',
+  '''(^|/)\.(pytest|ruff)_cache/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)\.git/''',
+]

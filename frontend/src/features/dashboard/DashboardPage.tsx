@@ -53,7 +53,11 @@ export function DashboardPage() {
         <h1 className="sr-only">Dashboard</h1>
         <Skeleton width={420} height={14} />
         <Skeleton width={780} height={44} style={{ margin: "16px 0 28px" }} />
-        <div className={styles.tiles}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} height={130} style={{ borderRadius: 16 }} />)}</div>
+        <div className={styles.tiles}>
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} height={130} style={{ borderRadius: 16 }} />
+          ))}
+        </div>
       </div>
     );
   }

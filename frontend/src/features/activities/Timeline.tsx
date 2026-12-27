@@ -26,11 +26,21 @@ export function Timeline({ resource, id }: Props) {
     <>
       <ol className={styles.timeline}>
         {timeline.data.map((entry) => (
-          <TimelineEntryView key={`${entry.kind}-${entry.id}`} entry={entry} viewing={{ kind: resource, id }} onEdit={setEditing} onDelete={setDeleting} />
+          <TimelineEntryView
+            key={`${entry.kind}-${entry.id}`}
+            entry={entry}
+            viewing={{ kind: resource, id }}
+            onEdit={setEditing}
+            onDelete={setDeleting}
+          />
         ))}
       </ol>
       <ActivityForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} activity={editing} />
-      <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)} title="Delete this activity?">
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title="Delete this activity?"
+      >
         <p style={{ marginTop: 12 }}>This can't be undone.</p>
         <DialogActions>
           <Button onClick={() => setDeleting(null)}>Cancel</Button>

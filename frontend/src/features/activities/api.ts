@@ -49,7 +49,10 @@ export type Activity = {
 };
 
 export const useTimeline = (resource: "organizations" | "contacts" | "deals", id: number) =>
-  useQuery({ queryKey: [resource, id, "timeline"], queryFn: () => api<TimelineEntry[]>(`/${resource}/${id}/timeline`) });
+  useQuery({
+    queryKey: [resource, id, "timeline"],
+    queryFn: () => api<TimelineEntry[]>(`/${resource}/${id}/timeline`),
+  });
 
 export function useSaveActivity() {
   return useMutation({
@@ -75,7 +78,8 @@ export function useDeleteActivity() {
 
 export function useSetFollowUp() {
   return useMutation({
-    mutationFn: ({ id, done }: { id: number; done: boolean }) => api(`/activities/${id}/follow-up`, { method: "PATCH", body: { done } }),
+    mutationFn: ({ id, done }: { id: number; done: boolean }) =>
+      api(`/activities/${id}/follow-up`, { method: "PATCH", body: { done } }),
     onSuccess: () => refetchAfterChange(),
     onError: () => toast.error("Couldn't update the follow-up. Try again."),
   });

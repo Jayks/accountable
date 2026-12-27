@@ -1,18 +1,27 @@
+import type { APIRequestContext, Page } from "@playwright/test";
+
 import { test, expect } from "./fixtures";
 import { apiGet, apiSend, dialog, expectToast } from "./helpers";
 
 /** The timeline list that contains an entry with this text. */
-const timelineWith = (page: any, text: string) => page.getByRole("list").filter({ has: page.getByRole("listitem").filter({ hasText: text }) }).last();
-const entry = (page: any, text: string) => page.getByRole("listitem").filter({ hasText: text });
+const timelineWith = (page: Page, text: string) =>
+  page
+    .getByRole("list")
+    .filter({ has: page.getByRole("listitem").filter({ hasText: text }) })
+    .last();
+const entry = (page: Page, text: string | RegExp) => page.getByRole("listitem").filter({ hasText: text });
 
-async function fixture(request: any) {
+async function fixture(request: APIRequestContext) {
   const deals = await apiGet(request, "/deals");
-  const deal = deals.find((d: any) => d.stage !== "won" && d.stage !== "lost" && d.contact_id && d.organization_id);
+  const deal = deals.find((d) => d.stage !== "won" && d.stage !== "lost" && d.contact_id && d.organization_id);
   return deal;
 }
 
 test.describe("logging activities", () => {
-  test("from a deal: type buttons, contact prefilled, follow-up; shows newest first once on every timeline", async ({ page, request }) => {
+  test("from a deal: type buttons, contact prefilled, follow-up; shows newest first once on every timeline", async ({
+    page,
+    request,
+  }) => {
     const deal = await fixture(request);
     const text = "Walked through the security questionnaire";
     await page.goto(`/deals/${deal.id}`);
@@ -72,11 +81,19 @@ test.describe("logging activities", () => {
 });
 
 test.describe("overdue, edit, delete", () => {
-  test("an overdue follow-up is marked, and can be ticked off and unticked from the timeline", async ({ page, request }) => {
+  test("an overdue follow-up is marked, and can be ticked off and unticked from the timeline", async ({
+    page,
+    request,
+  }) => {
     const deal = await fixture(request);
     const text = "Chase the signed order form";
     await apiSend(request, "post", "/activities", {
-      type: "call", description: text, occurred_at: "2026-12-10T09:00:00", contact_id: deal.contact_id, deal_id: deal.id, follow_up_date: "2026-12-20",
+      type: "call",
+      description: text,
+      occurred_at: "2026-12-10T09:00:00",
+      contact_id: deal.contact_id,
+      deal_id: deal.id,
+      follow_up_date: "2026-12-20",
     });
     await page.goto(`/deals/${deal.id}`);
     const row = entry(page, text);
@@ -92,7 +109,11 @@ test.describe("overdue, edit, delete", () => {
   test("edit an activity from a timeline", async ({ page, request }) => {
     const deal = await fixture(request);
     await apiSend(request, "post", "/activities", {
-      type: "note", description: "Before editing", occurred_at: "2026-12-25T09:00:00", contact_id: deal.contact_id, deal_id: deal.id,
+      type: "note",
+      description: "Before editing",
+      occurred_at: "2026-12-25T09:00:00",
+      contact_id: deal.contact_id,
+      deal_id: deal.id,
     });
     await page.goto(`/deals/${deal.id}`);
     await entry(page, "Before editing").hover();
@@ -109,7 +130,11 @@ test.describe("overdue, edit, delete", () => {
   test("delete asks first, and Cancel keeps it", async ({ page, request }) => {
     const deal = await fixture(request);
     await apiSend(request, "post", "/activities", {
-      type: "note", description: "Soon gone", occurred_at: "2026-12-25T09:00:00", contact_id: deal.contact_id, deal_id: deal.id,
+      type: "note",
+      description: "Soon gone",
+      occurred_at: "2026-12-25T09:00:00",
+      contact_id: deal.contact_id,
+      deal_id: deal.id,
     });
     await page.goto(`/deals/${deal.id}`);
     await entry(page, "Soon gone").getByRole("button", { name: "Delete activity" }).click();
@@ -124,7 +149,10 @@ test.describe("overdue, edit, delete", () => {
 });
 
 test.describe("stage changes", () => {
-  test("appear on the deal's and organization's timelines with no edit or delete controls", async ({ page, request }) => {
+  test("appear on the deal's and organization's timelines with no edit or delete controls", async ({
+    page,
+    request,
+  }) => {
     const deal = await fixture(request);
     await apiSend(request, "post", `/deals/${deal.id}/move`, { stage: "negotiation", index: 0 });
     await page.goto(`/deals/${deal.id}`);
@@ -138,12 +166,17 @@ test.describe("stage changes", () => {
 });
 
 test.describe("on the dashboard", () => {
-  test("a follow-up marked done there disappears, and unticking it from the timeline brings it back", async ({ page, request }) => {
+  test("a follow-up marked done there disappears, and unticking it from the timeline brings it back", async ({
+    page,
+    request,
+  }) => {
     const d = await apiGet(request, "/dashboard");
-    const target = d.follow_ups.find((f: any) => f.deal);
+    const target = d.follow_ups.find((f) => f.deal);
     await page.goto("/");
     await page.getByRole("button", { name: /Show all/ }).click();
-    const box = page.getByRole("checkbox", { name: new RegExp(`Mark follow-up done: ${target.description.slice(0, 15)}`) });
+    const box = page.getByRole("checkbox", {
+      name: new RegExp(`Mark follow-up done: ${target.description.slice(0, 15)}`),
+    });
     await expect(box).toBeVisible();
     await box.click();
     await expect(box).toHaveCount(0);
@@ -166,7 +199,11 @@ test.describe("on the dashboard", () => {
 
   test("a move to Lost shows its reason in recent activity", async ({ page, request }) => {
     const deal = await fixture(request);
-    await apiSend(request, "post", `/deals/${deal.id}/move`, { stage: "lost", index: 0, lost_reason: "Went with a rival" });
+    await apiSend(request, "post", `/deals/${deal.id}/move`, {
+      stage: "lost",
+      index: 0,
+      lost_reason: "Went with a rival",
+    });
     await page.goto("/");
     const recent = page.getByRole("list").filter({ hasText: /Moved from .* to Lost/ });
     await expect(recent.getByText("Reason: Went with a rival")).toBeVisible();

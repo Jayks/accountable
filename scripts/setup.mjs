@@ -14,18 +14,23 @@ function fail(message) {
 
 const major = Number(process.versions.node.split(".")[0]);
 if (major < 24) {
-  fail(`Accountable needs Node.js 24 or later, and this is ${process.versions.node}.\nInstall it from https://nodejs.org/ and try again.`);
+  fail(
+    `Accountable needs Node.js 24 or later, and this is ${process.versions.node}.\nInstall it from https://nodejs.org/ and try again.`,
+  );
 }
 
 const uv = spawnSync("uv", ["--version"], { stdio: "ignore", shell: process.platform === "win32" });
 if (uv.error || uv.status !== 0) {
-  fail("Accountable needs uv, which runs the Python backend, and it isn't on your PATH.\nInstall it from https://docs.astral.sh/uv/getting-started/installation/ and try again.");
+  fail(
+    "Accountable needs uv, which runs the Python backend, and it isn't on your PATH.\nInstall it from https://docs.astral.sh/uv/getting-started/installation/ and try again.",
+  );
 }
 
 const lockFile = join(root, "package-lock.json");
 const stampFile = join(root, "node_modules", ".accountable-lock");
 const lockHash = existsSync(lockFile) ? createHash("sha256").update(readFileSync(lockFile)).digest("hex") : "none";
-const installed = existsSync(join(root, "node_modules")) && existsSync(stampFile) && readFileSync(stampFile, "utf8") === lockHash;
+const installed =
+  existsSync(join(root, "node_modules")) && existsSync(stampFile) && readFileSync(stampFile, "utf8") === lockHash;
 
 if (!installed) {
   console.log("Installing npm packages...");

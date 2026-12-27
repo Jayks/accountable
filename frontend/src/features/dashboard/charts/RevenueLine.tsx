@@ -13,7 +13,11 @@ export function RevenueLine({ months }: { months: Month[] }) {
   const data = points(months);
   const last = data.length - 1;
   return (
-    <div style={{ height: 300 }} role="img" aria-label="Revenue won per month over the last 12 months. The same figures are in the table below.">
+    <div
+      style={{ height: 300 }}
+      role="img"
+      aria-label="Revenue won per month over the last 12 months. The same figures are in the table below."
+    >
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 28, right: 24, bottom: 8, left: 8 }}>
           <defs>
@@ -34,23 +38,57 @@ export function RevenueLine({ months }: { months: Month[] }) {
               const key = props.payload?.value ?? "";
               const point = data.find((d) => d.month === key);
               return (
-                <text x={props.x} y={props.y} textAnchor="middle" fill={INK} fontSize={12} fontFamily="var(--font-mono)">
-                  <tspan x={props.x} dy="0.71em">{point?.label}</tspan>
-                  {point?.year && <tspan x={props.x} dy="1.3em">{point.year}</tspan>}
+                <text
+                  x={props.x}
+                  y={props.y}
+                  textAnchor="middle"
+                  fill={INK}
+                  fontSize={12}
+                  fontFamily="var(--font-mono)"
+                >
+                  <tspan x={props.x} dy="0.71em">
+                    {point?.label}
+                  </tspan>
+                  {point?.year && (
+                    <tspan x={props.x} dy="1.3em">
+                      {point.year}
+                    </tspan>
+                  )}
                 </text>
               );
             }}
           />
-          <YAxis axisLine={false} tickLine={false} tick={{ fill: INK, fontSize: 12, fontFamily: "var(--font-mono)" }} tickFormatter={compactMoney} width={56} />
+          <YAxis
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: INK, fontSize: 12, fontFamily: "var(--font-mono)" }}
+            tickFormatter={compactMoney}
+            width={56}
+          />
           <Tooltip
             cursor={{ stroke: "#9AAEB4", strokeDasharray: "3 3" }}
             content={({ payload }) => {
               const p = payload?.[0]?.payload as Point | undefined;
               if (!p) return null;
-              return <ChartTooltip title={p.long + (p.month === data[last].month ? " (so far)" : "")} rows={[{ label: "Revenue won", value: money(p.won_value), color: COLOR }, { label: "Deals won", value: p.won_count }]} />;
+              return (
+                <ChartTooltip
+                  title={p.long + (p.month === data[last].month ? " (so far)" : "")}
+                  rows={[
+                    { label: "Revenue won", value: money(p.won_value), color: COLOR },
+                    { label: "Deals won", value: p.won_count },
+                  ]}
+                />
+              );
             }}
           />
-          <Area type="linear" dataKey="won_value" stroke="none" fill="url(#revenueFill)" isAnimationActive={false} activeDot={false} />
+          <Area
+            type="linear"
+            dataKey="won_value"
+            stroke="none"
+            fill="url(#revenueFill)"
+            isAnimationActive={false}
+            activeDot={false}
+          />
           <Line
             type="linear"
             dataKey="won_value"
@@ -60,12 +98,31 @@ export function RevenueLine({ months }: { months: Month[] }) {
             dot={(props: { cx?: number; cy?: number; index?: number }) => {
               const { cx = 0, cy = 0, index = 0 } = props;
               const partial = index === last;
-              return <circle key={index} cx={cx} cy={cy} r={5} fill={partial ? "#fff" : COLOR} stroke={partial ? COLOR : "#fff"} strokeWidth={partial ? 2.5 : 2} />;
+              return (
+                <circle
+                  key={index}
+                  cx={cx}
+                  cy={cy}
+                  r={5}
+                  fill={partial ? "#fff" : COLOR}
+                  stroke={partial ? COLOR : "#fff"}
+                  strokeWidth={partial ? 2.5 : 2}
+                />
+              );
             }}
             activeDot={{ r: 6, stroke: "#fff", strokeWidth: 2 }}
             label={(props: { x?: number | string; y?: number | string; index?: number; value?: unknown }) =>
               props.index === last ? (
-                <text key="last" x={props.x} y={Number(props.y ?? 0) - 14} textAnchor="middle" fontSize={12} fontWeight={600} fill="#073B4C" className="mono">
+                <text
+                  key="last"
+                  x={props.x}
+                  y={Number(props.y ?? 0) - 14}
+                  textAnchor="middle"
+                  fontSize={12}
+                  fontWeight={600}
+                  fill="#073B4C"
+                  className="mono"
+                >
                   {compactMoney(Number(props.value ?? 0))}
                 </text>
               ) : (
@@ -77,8 +134,20 @@ export function RevenueLine({ months }: { months: Month[] }) {
       </ResponsiveContainer>
       <table className="sr-only">
         <caption>Revenue won per month</caption>
-        <thead><tr><th>Month</th><th>Revenue won</th></tr></thead>
-        <tbody>{data.map((d) => (<tr key={d.month}><td>{d.long}</td><td>{money(d.won_value)}</td></tr>))}</tbody>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Revenue won</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.month}>
+              <td>{d.long}</td>
+              <td>{money(d.won_value)}</td>
+            </tr>
+          ))}
+        </tbody>
       </table>
     </div>
   );

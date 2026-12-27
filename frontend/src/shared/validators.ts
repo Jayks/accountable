@@ -29,31 +29,53 @@ export const REQUIRED = "This field is required";
 const tooLong = (n: number) => `Keep it to ${n.toLocaleString("en-US")} characters or fewer`;
 
 export const requiredText = (max = NAME_MAX) =>
-  z.string().trim().min(1, REQUIRED).refine((v) => charCount(v) <= max, tooLong(max));
-export const optionalText = (max = NAME_MAX) => z.string().trim().refine((v) => charCount(v) <= max, tooLong(max));
+  z
+    .string()
+    .trim()
+    .min(1, REQUIRED)
+    .refine((v) => charCount(v) <= max, tooLong(max));
+export const optionalText = (max = NAME_MAX) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => charCount(v) <= max, tooLong(max));
 
 /** A trimmed string with one rule that returns the message to show, or null when it is fine. */
 const checked = (check: (value: string) => string | null) =>
-  z.string().trim().transform((value, ctx) => {
-    const message = check(value);
-    if (message) {
-      ctx.issues.push({ code: "custom", message, input: value });
-      return z.NEVER;
-    }
-    return value;
-  });
+  z
+    .string()
+    .trim()
+    .transform((value, ctx) => {
+      const message = check(value);
+      if (message) {
+        ctx.issues.push({ code: "custom", message, input: value });
+        return z.NEVER;
+      }
+      return value;
+    });
 
 export const emailField = () =>
-  checked((v) => (v === "" ? REQUIRED : charCount(v) > 254 ? tooLong(254) : !isEmail(v) ? "Enter an email address" : null));
+  checked((v) =>
+    v === "" ? REQUIRED : charCount(v) > 254 ? tooLong(254) : !isEmail(v) ? "Enter an email address" : null,
+  );
 
 /** Optional: blank is fine. The length limit applies after `https://` is added, as on the backend. */
 export const websiteField = () =>
   checked((v) =>
-    v === "" ? null : !isWebsite(v) ? "Enter a website such as acme.com" : charCount(withScheme(v)) > NAME_MAX * 2 ? tooLong(NAME_MAX * 2) : null,
+    v === ""
+      ? null
+      : !isWebsite(v)
+        ? "Enter a website such as acme.com"
+        : charCount(withScheme(v)) > NAME_MAX * 2
+          ? tooLong(NAME_MAX * 2)
+          : null,
   );
 
 export const phoneField = () =>
-  z.string().trim().refine((v) => v === "" || isPhone(v), "Enter a phone number with 7 to 20 digits, spaces or + - ( ) .");
+  z
+    .string()
+    .trim()
+    .refine((v) => v === "" || isPhone(v), "Enter a phone number with 7 to 20 digits, spaces or + - ( ) .");
 
 /** A required whole number from `low` to `high`. Form inputs give strings, so it is parsed here. */
 export const wholeNumber = (low: number, high: number) =>
@@ -68,11 +90,13 @@ export const wholeNumber = (low: number, high: number) =>
     if (typeof text === "string" && !WHOLE.test(text)) return fail("Enter a whole number");
     const n = Number(text);
     if (!Number.isSafeInteger(n)) return fail("Enter a whole number");
-    if (n < low || n > high) return fail(`Enter a whole number from ${low.toLocaleString("en-US")} to ${high.toLocaleString("en-US")}`);
+    if (n < low || n > high)
+      return fail(`Enter a whole number from ${low.toLocaleString("en-US")} to ${high.toLocaleString("en-US")}`);
     return n;
   });
 
-export const dateField = () => checked((v) => (v === "" ? REQUIRED : /^\d{4}-\d{2}-\d{2}$/.test(v) ? null : "Enter a date"));
+export const dateField = () =>
+  checked((v) => (v === "" ? REQUIRED : /^\d{4}-\d{2}-\d{2}$/.test(v) ? null : "Enter a date"));
 
 /** A required link to another record: the select holds "" until something is chosen. */
 export const idField = () =>
@@ -83,6 +107,4 @@ export const idField = () =>
 
 /** An optional link: "" means none. */
 export const idOrBlank = () =>
-  z
-    .union([z.string(), z.number(), z.null()])
-    .transform((v) => (v === "" || v === null ? null : Number(v)));
+  z.union([z.string(), z.number(), z.null()]).transform((v) => (v === "" || v === null ? null : Number(v)));

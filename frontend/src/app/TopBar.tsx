@@ -22,7 +22,12 @@ export function TopBar() {
       </NavLink>
       <nav className={styles.tabs} aria-label="Sections">
         {TABS.map((tab) => (
-          <NavLink key={tab.to} to={tab.to} end={tab.end} className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`}>
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            end={tab.end}
+            className={({ isActive }) => `${styles.tab} ${isActive ? styles.active : ""}`}
+          >
             {tab.label}
           </NavLink>
         ))}

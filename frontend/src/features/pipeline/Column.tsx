@@ -13,7 +13,17 @@ import styles from "./pipeline.module.css";
 /** Where the dragged card would land: the stage and the card it goes before (null: the end). */
 export type Landing = { stage: StageKey; beforeId: number | null; noop: boolean } | null;
 
-export function Cards({ stage, cards, landing, empty }: { stage: StageKey; cards: Deal[]; landing: Landing; empty: string }) {
+export function Cards({
+  stage,
+  cards,
+  landing,
+  empty,
+}: {
+  stage: StageKey;
+  cards: Deal[];
+  landing: Landing;
+  empty: string;
+}) {
   const here = landing?.stage === stage && !landing.noop ? landing : null;
   return (
     <div className={styles.cards}>
@@ -30,11 +40,28 @@ export function Cards({ stage, cards, landing, empty }: { stage: StageKey; cards
 }
 
 /** A drop target: the whole column, so dropping below the last card still counts. */
-export function DropZone({ stage, landing, className = "", label, children }: { stage: StageKey; landing: Landing; className?: string; label: string; children: ReactNode }) {
+export function DropZone({
+  stage,
+  landing,
+  className = "",
+  label,
+  children,
+}: {
+  stage: StageKey;
+  landing: Landing;
+  className?: string;
+  label: string;
+  children: ReactNode;
+}) {
   const { setNodeRef } = useDroppable({ id: `col:${stage}`, data: { type: "container", stage } });
   const hot = landing?.stage === stage;
   return (
-    <section ref={setNodeRef} aria-label={label} className={`${className} ${hot ? styles.hot : ""}`} style={hot ? { background: BY_KEY[stage].tint } : undefined}>
+    <section
+      ref={setNodeRef}
+      aria-label={label}
+      className={`${className} ${hot ? styles.hot : ""}`}
+      style={hot ? { background: BY_KEY[stage].tint } : undefined}
+    >
       {children}
     </section>
   );

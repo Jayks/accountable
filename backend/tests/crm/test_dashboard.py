@@ -12,7 +12,7 @@ def dashboard(client):
 def known_data(make):
     org = make.org()
     ann = make.contact(org)
-    kw = dict(org=org, contact=ann)
+    kw = {"org": org, "contact": ann}
     make.deal(stage="new", value=10000, close_date="2027-02-01", **kw)  # expected 1,000
     make.deal(stage="proposal", value=20000, close_date="2027-01-20", **kw)  # 10,000
     make.deal(stage="negotiation", value=40000, close_date="2026-12-01", **kw)  # 30,000, late
@@ -30,7 +30,12 @@ def test_open_count_value_expected_and_late(client, make):
     d = dashboard(client)
     assert d["open"]["count"] == 3 and d["open"]["value"] == 70000 and d["open"]["expected"] == 41000
     assert d["open"]["late_count"] == 1
-    assert {s["stage"]: s["value"] for s in d["open"]["by_stage"]} == {"new": 10000, "qualified": 0, "proposal": 20000, "negotiation": 40000}
+    assert {s["stage"]: s["value"] for s in d["open"]["by_stage"]} == {
+        "new": 10000,
+        "qualified": 0,
+        "proposal": 20000,
+        "negotiation": 40000,
+    }
 
 
 def test_won_this_month_and_last_month(client, make):
@@ -125,7 +130,7 @@ def test_recent_activity_newest_first_including_stage_changes(client, make):
 
 
 def test_the_figures_reflect_a_change(client, make):
-    org, ann = known_data(make)
+    known_data(make)
     before = dashboard(client)["won_this_month"]["value"]
     deal = next(d for d in client.get("/api/deals").json() if d["stage"] == "proposal")
     client.post(f"/api/deals/{deal['id']}/move", json={"stage": "won", "index": 0})

@@ -13,7 +13,13 @@ test("the app opens on the dashboard with the top bar", async ({ page }) => {
 
 test("every tab routes and marks itself active", async ({ page }) => {
   await page.goto("/");
-  const paths: Record<string, string> = { Organizations: "/organizations", Contacts: "/contacts", Deals: "/deals", Pipeline: "/pipeline", Dashboard: "/" };
+  const paths: Record<string, string> = {
+    Organizations: "/organizations",
+    Contacts: "/contacts",
+    Deals: "/deals",
+    Pipeline: "/pipeline",
+    Dashboard: "/",
+  };
   for (const section of SECTIONS) {
     await openSection(page, section);
     await expect(page).toHaveURL(new RegExp(`${paths[section]}$`));
@@ -30,7 +36,11 @@ test("an unknown address shows the not-found page", async ({ page }) => {
 
 test("a record address that can't name a record says it doesn't exist", async ({ page, expectFailedResponses }) => {
   expectFailedResponses(404); // only for /organizations/99999: the other two never reach the API
-  for (const [path, kind] of [["/contacts/abc", "contact"], ["/deals/1.5", "deal"], ["/organizations/99999", "organization"]]) {
+  for (const [path, kind] of [
+    ["/contacts/abc", "contact"],
+    ["/deals/1.5", "deal"],
+    ["/organizations/99999", "organization"],
+  ]) {
     await page.goto(path);
     await expect(page.getByText(`That ${kind} doesn't exist.`)).toBeVisible();
   }
@@ -47,5 +57,6 @@ test("every tab shows sample data, and the board has its five columns", async ({
   await openSection(page, "Deals");
   await expect(page.getByRole("row").nth(1)).toBeVisible();
   await openSection(page, "Pipeline");
-  for (const name of ["New", "Qualified", "Proposal", "Negotiation", "Closed"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+  for (const name of ["New", "Qualified", "Proposal", "Negotiation", "Closed"])
+    await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
 });

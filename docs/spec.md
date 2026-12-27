@@ -89,6 +89,7 @@ Each requirement has an ID so plans and tests can point to it. Together they des
 - R1.4 Every change is saved to the database at once. It's still there after a refresh and after a restart.
 - R1.5 The app makes no network requests beyond `localhost`.
 - R1.6 `npm test` runs every frontend, backend and end-to-end test against a separate test database, and exits non-zero if any fail.
+- R1.7 `npm run check` runs Prettier, ESLint and tsc for the frontend, ruff and ty for the backend, a complexity limit of 15 per function, gitleaks, and `npm test` with at least 80% unit coverage, and exits non-zero if any fail. `npm run check:quick` does the same without the end-to-end tests, and `npm run format` fixes the formatting.
 
 ### R2 Layout and navigation
 
@@ -301,7 +302,7 @@ Rules that keep it modular without extra layers:
 |---|---|
 | Routing | React Router v7 (v6 prints upgrade warnings to the console, which R12.1 doesn't allow) |
 | Server data and caching | TanStack Query |
-| Tables (sort, filter) | TanStack Table |
+| Tables (sort, filter) | TanStack Table v9 (`useTable`, sorting feature only) |
 | Forms and validation | React Hook Form with Zod |
 | Dialogs, dropdowns, tooltips, popovers, selects | Radix UI primitives |
 | Drag and drop | dnd-kit (`@dnd-kit/core`: draggable cards and droppable columns and sections), with its keyboard sensor and a custom coordinate getter (concern 22) |
@@ -542,7 +543,7 @@ with 4 follow-ups waiting on you.
 ### Testing
 
 - **Backend (pytest):** validation rules for each record type, including gaps and quick changes. The delete rules and their previews: unlinking, orphaned activities, stage-change cascade. Stage moves: probability, close date on Won and Lost, the lost reason, stage-change records, keeping a hand-set probability until the stage changes, and positions after moves within and between columns. Dashboard figures against a small known dataset. Sample data: counts, every stage and status present, dates relative to a fixed "today".
-- **Frontend (Vitest):** money and date formatting, stage constants, Zod schemas, board total calculations, the deal-picker list from concern 5.
+- **Frontend (Vitest):** money and date formatting, stage constants, Zod schemas, board total calculations, the deal-picker list from concern 5, and every screen and dialog rendered against a fake backend (`src/test-utils.tsx`): loading, errors, empty states, saving, deleting, sorting and filtering. Unit coverage is at least 80% for the frontend and for the backend; `npm test` fails below it.
 - **End to end (Playwright Test, installed Chrome):** one spec file per success criterion (criteria 1 to 7). Start on the dashboard with sample data. Create, search, sort, edit and delete on each table, surviving a reload. The delete dialog's counts. The contact status filter. Global search. Required-field errors. Drag a card between columns, within a column and onto the Won and Lost sections of the Closed column, then reload. The Lost reason dialog and Cancel. Logging an activity from a deal and seeing it on the contact and organization timelines. Marking a follow-up done on the dashboard. Every test fails on any browser console error or warning, or any request beyond localhost.
 - The end-to-end tests start their own backend and frontend on spare ports with a fresh temporary database. A test-only `ACCOUNTABLE_NOW` (a local date and time) sets the moment the server's clock starts from; the clock then runs on, so timestamps stay in order. Each test reads the server's current time from `GET /api/health` and starts the browser's clock there, so the two agree even late in the run, and dates in assertions are stable.
 

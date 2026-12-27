@@ -16,7 +16,10 @@ export function consequenceLines(kind: "organization" | "contact" | "deal", prev
     lines.push(`${parts.join(" and ")} will be left with no organization.`);
   }
   if (kind === "contact" && deals > 0) lines.push(`${plural(deals, "deal")} will be left with no main contact.`);
-  if (activities > 0) lines.push(`${plural(activities, "activity", "activities")} will be deleted because they're linked to nothing else.`);
+  if (activities > 0)
+    lines.push(
+      `${plural(activities, "activity", "activities")} will be deleted because they're linked to nothing else.`,
+    );
   lines.push("This can't be undone.");
   return lines;
 }

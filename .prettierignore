@@ -1,0 +1,10 @@
+# Prettier formats the frontend, the end-to-end tests and the scripts; everything else is left alone.
+/*
+!/frontend/
+!/e2e/
+!/scripts/
+!/eslint.config.js
+!/playwright.config.ts
+frontend/dist/
+frontend/coverage/
+frontend/test-results/

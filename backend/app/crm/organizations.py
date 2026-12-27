@@ -10,7 +10,7 @@ from backend.app.core.validators import Name, OptName, OptText, OptWebsite
 from backend.app.crm import contacts as contacts_module
 from backend.app.crm import deals as deals_module
 from backend.app.crm import deleting, stages, timelines
-from backend.app.crm.records import get_or_404
+from backend.app.crm.records import get_or_404, inserted_id
 from backend.app.crm.tables import contacts, deals, organizations
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
@@ -24,9 +24,7 @@ class OrganizationIn(BaseModel):
 
 
 def _with_counts():
-    contact_count = (
-        select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
-    )
+    contact_count = select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
     open_deals = (
         select(func.count())
         .where(deals.c.organization_id == organizations.c.id, deals.c.stage.in_(stages.OPEN_KEYS))
@@ -61,7 +59,7 @@ def list_organizations(conn: Conn) -> list[dict]:
 def create_organization(body: OrganizationIn, conn: Conn) -> dict:
     now = clock.now()
     result = conn.execute(insert(organizations).values(**body.model_dump(), created_at=now, updated_at=now))
-    return get_organization(conn, result.inserted_primary_key[0])
+    return get_organization(conn, inserted_id(result))
 
 
 @router.get("/{organization_id}")
@@ -79,7 +77,9 @@ def read_organization(organization_id: int, conn: Conn) -> dict:
 def update_organization(organization_id: int, body: OrganizationIn, conn: Conn) -> dict:
     get_or_404(conn, organizations, organization_id)
     conn.execute(
-        update(organizations).where(organizations.c.id == organization_id).values(**body.model_dump(), updated_at=clock.now())
+        update(organizations)
+        .where(organizations.c.id == organization_id)
+        .values(**body.model_dump(), updated_at=clock.now())
     )
     return get_organization(conn, organization_id)
 

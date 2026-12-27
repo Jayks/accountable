@@ -1,5 +1,14 @@
 import examples from "../../../test-data/validation-examples.json";
-import { emailField, isEmail, isPhone, isWebsite, phoneField, requiredText, websiteField, wholeNumber } from "./validators";
+import {
+  emailField,
+  isEmail,
+  isPhone,
+  isWebsite,
+  phoneField,
+  requiredText,
+  websiteField,
+  wholeNumber,
+} from "./validators";
 
 // The same examples as backend/tests/core/test_validators.py.
 

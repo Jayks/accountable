@@ -16,10 +16,14 @@ describe("headline", () => {
     expect(headline(data(1, 1), at(18))).toMatch(/^Good evening/);
   });
   it("says up, with the follow-ups waiting", () => {
-    expect(headline(data(121, 100, [true, true, false, false]), at(14))).toBe("Good afternoon. December is up 21% on November, with 4 follow-ups waiting on you.");
+    expect(headline(data(121, 100, [true, true, false, false]), at(14))).toBe(
+      "Good afternoon. December is up 21% on November, with 4 follow-ups waiting on you.",
+    );
   });
   it("says down when behind last month", () => {
-    expect(headline(data(50, 100, [true]), at(14))).toBe("Good afternoon. December is down 50% on November, with 1 follow-up waiting on you.");
+    expect(headline(data(50, 100, [true]), at(14))).toBe(
+      "Good afternoon. December is down 50% on November, with 1 follow-up waiting on you.",
+    );
   });
   it("says level when equal", () => {
     expect(headline(data(100, 100, [true]), at(14))).toContain("level with November");
@@ -28,10 +32,14 @@ describe("headline", () => {
     expect(headline(data(100, 0, [true]), at(14))).toBe("Good afternoon. You have 1 follow-up waiting on you.");
   });
   it("says nothing is overdue when no follow-up is", () => {
-    expect(headline(data(121, 100, [false, false]), at(14))).toBe("Good afternoon. December is up 21% on November, with 2 follow-ups waiting on you and nothing is overdue.");
+    expect(headline(data(121, 100, [false, false]), at(14))).toBe(
+      "Good afternoon. December is up 21% on November, with 2 follow-ups waiting on you and nothing is overdue.",
+    );
   });
   it("copes with no follow-ups", () => {
-    expect(headline(data(121, 100), at(14))).toBe("Good afternoon. December is up 21% on November, with no follow-ups waiting on you.");
+    expect(headline(data(121, 100), at(14))).toBe(
+      "Good afternoon. December is up 21% on November, with no follow-ups waiting on you.",
+    );
   });
   it("last month is December in January", () => {
     expect(headline(data(2, 1), new Date(2027, 0, 5, 10))).toContain("January is up 100% on December");

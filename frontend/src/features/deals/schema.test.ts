@@ -1,7 +1,16 @@
 import examples from "../../../../test-data/validation-examples.json";
 import { dealSchema } from "./schema";
 
-const ok = { name: "Renewal", organization_id: "1", contact_id: "2", stage: "new", value: "5000", probability: "10", close_date: "2027-01-15", lost_reason: "" };
+const ok = {
+  name: "Renewal",
+  organization_id: "1",
+  contact_id: "2",
+  stage: "new",
+  value: "5000",
+  probability: "10",
+  close_date: "2027-01-15",
+  lost_reason: "",
+};
 const fields = (v: object) => (dealSchema.safeParse(v).error?.issues ?? []).map((i) => String(i.path[0]));
 
 test("valid deal is parsed into numbers", () => {
@@ -10,9 +19,12 @@ test("valid deal is parsed into numbers", () => {
   expect(parsed.data).toMatchObject({ organization_id: 1, contact_id: 2, value: 5000, probability: 10 });
 });
 
-test.each(["name", "organization_id", "contact_id", "value", "probability", "close_date"])("%s is required", (field) => {
-  expect(fields({ ...ok, [field]: "" })).toEqual([field]);
-});
+test.each(["name", "organization_id", "contact_id", "value", "probability", "close_date"])(
+  "%s is required",
+  (field) => {
+    expect(fields({ ...ok, [field]: "" })).toEqual([field]);
+  },
+);
 
 test.each(examples.value.valid)("value %j accepted", (value) => {
   expect(dealSchema.safeParse({ ...ok, value }).success).toBe(true);

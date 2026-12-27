@@ -8,7 +8,15 @@ const ORGS = [
   { id: 1, name: "Acme", contact_count: 1 },
   { id: 2, name: "Globex", contact_count: 0 },
 ];
-const EXISTING = { id: 10, name: "Ann Archer", email: "ann@acme.com", organization_id: 2, phone: null, job_title: null, status: "lead" } as unknown as Contact;
+const EXISTING = {
+  id: 10,
+  name: "Ann Archer",
+  email: "ann@acme.com",
+  organization_id: 2,
+  phone: null,
+  job_title: null,
+  status: "lead",
+} as unknown as Contact;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -18,7 +26,8 @@ test("the organization shows once the list arrives after the form opens", async 
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      const json = (data: unknown) => new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+      const json = (data: unknown) =>
+        new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
       if (url === "/api/organizations") return listArrives.then(() => json(ORGS));
       return json([]);
     }),

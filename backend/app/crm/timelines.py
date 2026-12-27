@@ -21,22 +21,19 @@ def _ref(id_, name) -> dict | None:
 def _activity_query():
     deal_org = aliased(organizations)
     contact_org = aliased(organizations)
-    return (
-        select(
-            activities,
-            contacts.c.name.label("contact_name"),
-            deals.c.name.label("deal_name"),
-            deal_org.c.id.label("deal_org_id"),
-            deal_org.c.name.label("deal_org_name"),
-            contact_org.c.id.label("contact_org_id"),
-            contact_org.c.name.label("contact_org_name"),
-        )
-        .select_from(
-            activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id)
-            .outerjoin(deals, activities.c.deal_id == deals.c.id)
-            .outerjoin(deal_org, deals.c.organization_id == deal_org.c.id)
-            .outerjoin(contact_org, contacts.c.organization_id == contact_org.c.id)
-        )
+    return select(
+        activities,
+        contacts.c.name.label("contact_name"),
+        deals.c.name.label("deal_name"),
+        deal_org.c.id.label("deal_org_id"),
+        deal_org.c.name.label("deal_org_name"),
+        contact_org.c.id.label("contact_org_id"),
+        contact_org.c.name.label("contact_org_name"),
+    ).select_from(
+        activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id)
+        .outerjoin(deals, activities.c.deal_id == deals.c.id)
+        .outerjoin(deal_org, deals.c.organization_id == deal_org.c.id)
+        .outerjoin(contact_org, contacts.c.organization_id == contact_org.c.id)
     )
 
 
@@ -96,8 +93,12 @@ def _sorted(entries: list[dict]) -> list[dict]:
 
 def recent(conn: Connection, limit: int) -> list[dict]:
     """The latest activities and stage changes, for the dashboard."""
-    a = conn.execute(_activity_query().order_by(activities.c.occurred_at.desc(), activities.c.id.desc()).limit(limit)).all()
-    s = conn.execute(_stage_change_query().order_by(stage_changes.c.changed_at.desc(), stage_changes.c.id.desc()).limit(limit)).all()
+    a = conn.execute(
+        _activity_query().order_by(activities.c.occurred_at.desc(), activities.c.id.desc()).limit(limit)
+    ).all()
+    s = conn.execute(
+        _stage_change_query().order_by(stage_changes.c.changed_at.desc(), stage_changes.c.id.desc()).limit(limit)
+    ).all()
     return _sorted([_activity_entry(r) for r in a] + [_stage_change_entry(r) for r in s])[:limit]
 
 

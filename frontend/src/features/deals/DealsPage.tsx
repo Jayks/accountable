@@ -1,8 +1,7 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { DataTable, FilterChip } from "../../shared/DataTable";
+import { ALIGN_RIGHT, DataTable, FilterChip, type TableColumn } from "../../shared/DataTable";
 import { DeleteDialog } from "../../shared/DeleteDialog";
 import { formatDate, money } from "../../shared/format";
 import { PageTitle } from "../../shared/ui/PageTitle";
@@ -14,8 +13,13 @@ import { LateBadge } from "./LateBadge";
 import { StageBadge } from "./StageBadge";
 import { STAGES, isOpenStage } from "./stages";
 
-const columns: ColumnDef<Deal>[] = [
-  { id: "name", header: "Name", accessorFn: (d) => d.name.toLowerCase(), cell: ({ row }) => <Link to={`/deals/${row.original.id}`}>{row.original.name}</Link> },
+const columns: TableColumn<Deal>[] = [
+  {
+    id: "name",
+    header: "Name",
+    accessorFn: (d) => d.name.toLowerCase(),
+    cell: ({ row }) => <Link to={`/deals/${row.original.id}`}>{row.original.name}</Link>,
+  },
   {
     id: "organization",
     header: "Organization",
@@ -30,15 +34,38 @@ const columns: ColumnDef<Deal>[] = [
     sortUndefined: "last",
     cell: ({ row }) => <ContactLink id={row.original.contact_id} name={row.original.contact_name} />,
   },
-  { id: "stage", header: "Stage", accessorFn: (d) => STAGES.findIndex((s) => s.key === d.stage), cell: ({ row }) => <StageBadge stage={row.original.stage} /> },
-  { id: "value", header: "Value", accessorFn: (d) => d.value, meta: { align: "right" }, cell: ({ row }) => <span className="mono">{money(row.original.value)}</span> },
-  { id: "probability", header: "Probability", accessorFn: (d) => d.probability, meta: { align: "right" }, cell: ({ row }) => <span className="mono">{row.original.probability}%</span> },
-  { id: "expected", header: "Expected revenue", accessorFn: (d) => d.expected_revenue, meta: { align: "right" }, cell: ({ row }) => <span className="mono">{money(row.original.expected_revenue)}</span> },
+  {
+    id: "stage",
+    header: "Stage",
+    accessorFn: (d) => STAGES.findIndex((s) => s.key === d.stage),
+    cell: ({ row }) => <StageBadge stage={row.original.stage} />,
+  },
+  {
+    id: "value",
+    header: "Value",
+    accessorFn: (d) => d.value,
+    meta: ALIGN_RIGHT,
+    cell: ({ row }) => <span className="mono">{money(row.original.value)}</span>,
+  },
+  {
+    id: "probability",
+    header: "Probability",
+    accessorFn: (d) => d.probability,
+    meta: ALIGN_RIGHT,
+    cell: ({ row }) => <span className="mono">{row.original.probability}%</span>,
+  },
+  {
+    id: "expected",
+    header: "Expected revenue",
+    accessorFn: (d) => d.expected_revenue,
+    meta: ALIGN_RIGHT,
+    cell: ({ row }) => <span className="mono">{money(row.original.expected_revenue)}</span>,
+  },
   {
     id: "close_date",
     header: "Close date",
     accessorFn: (d) => d.close_date,
-    meta: { align: "right" },
+    meta: ALIGN_RIGHT,
     cell: ({ row }) => (
       <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
         {row.original.late && <LateBadge />}
@@ -58,7 +85,10 @@ export function DealsPage() {
   const [deleting, setDeleting] = useState<Deal | null>(null);
 
   const searchText = useMemo(
-    () => (d: Deal) => [d.name, d.organization_name, d.contact_name, STAGES.find((s) => s.key === d.stage)?.label].filter(Boolean).join(" "),
+    () => (d: Deal) =>
+      [d.name, d.organization_name, d.contact_name, STAGES.find((s) => s.key === d.stage)?.label]
+        .filter(Boolean)
+        .join(" "),
     [],
   );
   const rowFilter = useMemo(
@@ -67,12 +97,15 @@ export function DealsPage() {
   );
 
   const choose = (value: string) =>
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (value === "open") next.delete("stage");
-      else next.set("stage", value);
-      return next;
-    }, { replace: true });
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === "open") next.delete("stage");
+        else next.set("stage", value);
+        return next;
+      },
+      { replace: true },
+    );
 
   return (
     <div className="page">
@@ -105,7 +138,11 @@ export function DealsPage() {
         newLabel="New deal"
         emptyMessage="No deals yet."
       />
-      <DealForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} deal={editing === "new" ? null : editing} />
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        deal={editing === "new" ? null : editing}
+      />
       <DeleteDialog kind="deal" resource="deals" record={deleting} onClose={() => setDeleting(null)} />
     </div>
   );

@@ -11,7 +11,7 @@ from backend.app.core.db import Conn
 from backend.app.core.validators import Email, Name, OptName, OptPhone
 from backend.app.crm import deals as deals_module
 from backend.app.crm import deleting, timelines
-from backend.app.crm.records import get_or_404, require_exists
+from backend.app.crm.records import get_or_404, inserted_id, require_exists
 from backend.app.crm.tables import contacts, organizations
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
@@ -58,7 +58,7 @@ def create_contact(body: ContactIn, conn: Conn) -> dict:
     require_exists(conn, organizations, body.organization_id, "organization_id")
     now = clock.now()
     result = conn.execute(insert(contacts).values(**body.model_dump(), created_at=now, updated_at=now))
-    return get_contact(conn, result.inserted_primary_key[0])
+    return get_contact(conn, inserted_id(result))
 
 
 @router.get("/{contact_id}")
@@ -72,7 +72,9 @@ def read_contact(contact_id: int, conn: Conn) -> dict:
 def update_contact(contact_id: int, body: ContactIn, conn: Conn) -> dict:
     get_or_404(conn, contacts, contact_id)
     require_exists(conn, organizations, body.organization_id, "organization_id")
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**body.model_dump(), updated_at=clock.now()))
+    conn.execute(
+        update(contacts).where(contacts.c.id == contact_id).values(**body.model_dump(), updated_at=clock.now())
+    )
     return get_contact(conn, contact_id)
 
 

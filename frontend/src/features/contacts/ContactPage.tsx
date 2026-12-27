@@ -35,7 +35,10 @@ export function ContactPage() {
     return (
       <div className="page">
         <Panel>
-          <ErrorPanel message={missing ? "That contact doesn't exist." : "This page couldn't load."} onRetry={missing ? undefined : () => contact.refetch()} />
+          <ErrorPanel
+            message={missing ? "That contact doesn't exist." : "This page couldn't load."}
+            onRetry={missing ? undefined : () => contact.refetch()}
+          />
         </Panel>
       </div>
     );
@@ -73,8 +76,12 @@ export function ContactPage() {
               <OrgLink id={c.organization_id} name={c.organization_name} />
             </Fact>
             <Fact label="Job title">{c.job_title ?? <span className="muted">Not set</span>}</Fact>
-            <Fact label="Email">{c.email ? <a href={mailtoHref(c.email)}>{c.email}</a> : <span className="muted">No email</span>}</Fact>
-            <Fact label="Phone">{c.phone ? <span className="mono">{c.phone}</span> : <span className="muted">Not set</span>}</Fact>
+            <Fact label="Email">
+              {c.email ? <a href={mailtoHref(c.email)}>{c.email}</a> : <span className="muted">No email</span>}
+            </Fact>
+            <Fact label="Phone">
+              {c.phone ? <span className="mono">{c.phone}</span> : <span className="muted">Not set</span>}
+            </Fact>
           </>
         }
       />

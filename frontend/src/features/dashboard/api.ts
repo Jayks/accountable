@@ -17,7 +17,13 @@ export type FollowUp = {
 };
 
 export type Dashboard = {
-  open: { count: number; value: number; expected: number; late_count: number; by_stage: { stage: StageKey; count: number; value: number }[] };
+  open: {
+    count: number;
+    value: number;
+    expected: number;
+    late_count: number;
+    by_stage: { stage: StageKey; count: number; value: number }[];
+  };
   won_this_month: { count: number; value: number; last_month_value: number };
   win_rate: number | null;
   won_12: number;
@@ -28,4 +34,5 @@ export type Dashboard = {
   recent: TimelineEntry[];
 };
 
-export const useDashboard = () => useQuery({ queryKey: ["dashboard"], queryFn: () => api<Dashboard>("/dashboard"), staleTime: 0 });
+export const useDashboard = () =>
+  useQuery({ queryKey: ["dashboard"], queryFn: () => api<Dashboard>("/dashboard"), staleTime: 0 });

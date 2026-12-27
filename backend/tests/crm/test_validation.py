@@ -64,8 +64,12 @@ def test_activity_with_only_a_deal_is_fine(client, make):
 
 @pytest.mark.parametrize("path,body", [("organizations", "org"), ("contacts", "contact")])
 def test_website_phone_email_rules_applied(client, make, path, body):
-    base = {"name": "Z", "email": "z@z.com", "organization_id": make.org()["id"]} if body == "contact" else {"name": "Z"}
-    bad_email = fields(client.post(f"/api/{path}", json={**base, "email": "nope"})) if body == "contact" else {"email": ""}
+    base = (
+        {"name": "Z", "email": "z@z.com", "organization_id": make.org()["id"]} if body == "contact" else {"name": "Z"}
+    )
+    bad_email = (
+        fields(client.post(f"/api/{path}", json={**base, "email": "nope"})) if body == "contact" else {"email": ""}
+    )
     assert "email" in bad_email
     if body == "org":
         assert "website" in fields(client.post(f"/api/{path}", json={**base, "website": "not a site"}))
@@ -74,7 +78,10 @@ def test_website_phone_email_rules_applied(client, make, path, body):
 
 
 def test_organization_website_is_normalised(client):
-    assert client.post("/api/organizations", json={"name": "A", "website": "acme.com"}).json()["website"] == "https://acme.com"
+    assert (
+        client.post("/api/organizations", json={"name": "A", "website": "acme.com"}).json()["website"]
+        == "https://acme.com"
+    )
 
 
 @pytest.mark.parametrize("value", [v for v in EXAMPLES["value"]["invalid"] if v != ""])
@@ -101,7 +108,9 @@ def test_length_limits(client, make):
     assert "name" in fields(client.post("/api/organizations", json={"name": "x" * 121}))
     assert client.post("/api/organizations", json={"name": "x" * 120}).status_code == 201
     assert "notes" in fields(client.post("/api/organizations", json={"name": "A", "notes": "x" * 5001}))
-    assert "description" in fields(client.post("/api/activities", json={**ACTIVITY, "contact_id": make.contact()["id"], "description": "x" * 5001}))
+    assert "description" in fields(
+        client.post("/api/activities", json={**ACTIVITY, "contact_id": make.contact()["id"], "description": "x" * 5001})
+    )
 
 
 def test_422_shape_has_a_message_per_field(client):
@@ -123,7 +132,13 @@ def test_unknown_record_is_404(client):
 
 
 @pytest.mark.parametrize(
-    "path", ["/api/organizations/99999999999999999999", "/api/contacts/99999999999999999999", "/api/deals/99999999999999999999", "/api/activities/99999999999999999999"]
+    "path",
+    [
+        "/api/organizations/99999999999999999999",
+        "/api/contacts/99999999999999999999",
+        "/api/deals/99999999999999999999",
+        "/api/activities/99999999999999999999",
+    ],
 )
 def test_an_id_too_big_for_sqlite_is_not_found(client, path):
     assert client.get(path).status_code == 404

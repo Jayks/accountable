@@ -33,8 +33,14 @@ def test_a_full_save_without_the_links_is_rejected(client, make):
 def test_a_full_save_with_the_gap_filled_works(client, make):
     deal = deal_with_gaps(client, make)
     org = make.org()
-    body = {"name": deal["name"], "stage": "new", "value": 100, "close_date": "2027-01-01",
-            "organization_id": org["id"], "contact_id": make.contact(org)["id"]}
+    body = {
+        "name": deal["name"],
+        "stage": "new",
+        "value": 100,
+        "close_date": "2027-01-01",
+        "organization_id": org["id"],
+        "contact_id": make.contact(org)["id"],
+    }
     assert client.put(f"/api/deals/{deal['id']}", json=body).status_code == 200
 
 

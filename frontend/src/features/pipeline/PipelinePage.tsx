@@ -45,7 +45,11 @@ export function PipelinePage() {
       ) : (
         <PipelineBoard deals={deals.data} onAdd={setAdding} />
       )}
-      <DealForm open={adding !== null} onOpenChange={(open) => !open && setAdding(null)} defaults={{ stage: adding ?? "new" }} />
+      <DealForm
+        open={adding !== null}
+        onOpenChange={(open) => !open && setAdding(null)}
+        defaults={{ stage: adding ?? "new" }}
+      />
     </div>
   );
 }

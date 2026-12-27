@@ -3,7 +3,17 @@ import type { ReactNode } from "react";
 import { Panel } from "./PageTitle";
 import styles from "./record.module.css";
 
-export function RecordHeader({ title, badges, facts, actions }: { title: string; badges?: ReactNode; facts?: ReactNode; actions?: ReactNode }) {
+export function RecordHeader({
+  title,
+  badges,
+  facts,
+  actions,
+}: {
+  title: string;
+  badges?: ReactNode;
+  facts?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <header className={styles.header}>
       <div className={styles.top}>

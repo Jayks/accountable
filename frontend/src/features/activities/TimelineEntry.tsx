@@ -12,7 +12,12 @@ const ICONS = { note: NotebookText, call: Phone, email: Mail } as const;
 const TYPE_NAMES = { note: "Note", call: "Call", email: "Email" } as const;
 
 type Viewing = { kind: "organizations" | "contacts" | "deals"; id: number };
-type Props = { entry: Entry; viewing: Viewing; onEdit: (entry: ActivityEntry) => void; onDelete: (entry: ActivityEntry) => void };
+type Props = {
+  entry: Entry;
+  viewing: Viewing;
+  onEdit: (entry: ActivityEntry) => void;
+  onDelete: (entry: ActivityEntry) => void;
+};
 
 function Links({ entry, viewing }: { entry: Entry; viewing: Viewing }) {
   const showContact = entry.contact && !(viewing.kind === "contacts" && viewing.id === entry.contact.id);

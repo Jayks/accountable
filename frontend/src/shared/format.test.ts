@@ -1,4 +1,14 @@
-import { addDaysISO, compactMoney, formatDate, formatDateTime, initials, mailtoHref, money, plural, shortDate } from "./format";
+import {
+  addDaysISO,
+  compactMoney,
+  formatDate,
+  formatDateTime,
+  initials,
+  mailtoHref,
+  money,
+  plural,
+  shortDate,
+} from "./format";
 
 const NOW = new Date(2026, 11, 26, 14, 30); // Dec 26, 2026
 
@@ -56,5 +66,7 @@ test("plural and initials", () => {
 
 test("mailtoHref keeps an address to itself", () => {
   expect(mailtoHref("ann@acme.com")).toBe("mailto:ann@acme.com");
-  expect(mailtoHref("x@y.com?cc=eve%40evil.com&subject=Hi")).toBe("mailto:x@y.com%3Fcc%3Deve%2540evil.com%26subject%3DHi");
+  expect(mailtoHref("x@y.com?cc=eve%40evil.com&subject=Hi")).toBe(
+    "mailto:x@y.com%3Fcc%3Deve%2540evil.com%26subject%3DHi",
+  );
 });

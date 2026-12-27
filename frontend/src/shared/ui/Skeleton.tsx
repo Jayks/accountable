@@ -2,7 +2,15 @@ import type { CSSProperties } from "react";
 
 import styles from "./ui.module.css";
 
-export function Skeleton({ width = "100%", height = 16, style }: { width?: number | string; height?: number | string; style?: CSSProperties }) {
+export function Skeleton({
+  width = "100%",
+  height = 16,
+  style,
+}: {
+  width?: number | string;
+  height?: number | string;
+  style?: CSSProperties;
+}) {
   return <div className={styles.skeleton} style={{ width, height, ...style }} aria-hidden="true" />;
 }
 

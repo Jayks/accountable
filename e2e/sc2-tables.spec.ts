@@ -1,5 +1,17 @@
 import { test, expect } from "./fixtures";
-import { apiGet, apiSend, dialog, expectToast, firstColumn, openSection, rowAction, runSeed, tableRow } from "./helpers";
+import {
+  apiGet,
+  apiSend,
+  dialog,
+  expectToast,
+  firstColumn,
+  openSection,
+  rowAction,
+  runSeed,
+  tableRow,
+  type Contact,
+  type DeletePreview,
+} from "./helpers";
 
 const norm = (s: string) => s.toLowerCase();
 
@@ -14,11 +26,11 @@ test.describe("organizations", () => {
       await expect(headers.filter({ hasText: name })).toBeVisible();
     }
     await expect(page.getByText(`${orgs.length} organizations`)).toBeVisible();
-    const expected = orgs.map((o: any) => o.name).sort((a: string, b: string) => norm(a).localeCompare(norm(b)));
+    const expected = orgs.map((o) => o.name).sort((a: string, b: string) => norm(a).localeCompare(norm(b)));
     expect(await firstColumn(page)).toEqual(expected);
     await expect(headers.filter({ hasText: "Name" })).toHaveAttribute("aria-sort", "ascending");
     // money in $48,500 form
-    const first = orgs.find((o: any) => o.name === expected[0]);
+    const first = orgs.find((o) => o.name === expected[0]);
     await expect(tableRow(page, expected[0])).toContainText(`$${first.open_value.toLocaleString("en-US")}`);
     // clicking anywhere else on the row opens the record's URL
     await tableRow(page, expected[0]).locator("td").nth(1).click();
@@ -78,20 +90,25 @@ test.describe("organizations", () => {
     const header = page.getByRole("columnheader").filter({ hasText: "Open value" });
     await header.getByRole("button").click();
     await expect(header).toHaveAttribute("aria-sort", "ascending");
-    const asc = [...orgs].sort((a: any, b: any) => a.open_value - b.open_value).map((o: any) => `$${o.open_value.toLocaleString("en-US")}`);
-    const values = async () => (await page.locator("tbody tr td:nth-child(6)").allInnerTexts());
+    const asc = [...orgs]
+      .sort((a, b) => a.open_value - b.open_value)
+      .map((o) => `$${o.open_value.toLocaleString("en-US")}`);
+    const values = async () => await page.locator("tbody tr td:nth-child(6)").allInnerTexts();
     expect(await values()).toEqual(asc);
     await header.getByRole("button").click();
     await expect(header).toHaveAttribute("aria-sort", "descending");
     expect(await values()).toEqual([...asc].reverse());
     await page.reload();
     await expect(page).toHaveURL(/sort=-open_value/);
-    await expect(page.getByRole("columnheader").filter({ hasText: "Open value" })).toHaveAttribute("aria-sort", "descending");
+    await expect(page.getByRole("columnheader").filter({ hasText: "Open value" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
   });
 
   test("the delete dialog's lines and counts match the linked records", async ({ page, request }) => {
     const orgs = await apiGet(request, "/organizations");
-    const target = orgs.find((o: any) => o.contact_count > 0 && o.open_deal_count > 0);
+    const target = orgs.find((o) => o.contact_count > 0 && o.open_deal_count > 0);
     const preview = await apiGet(request, `/organizations/${target.id}/delete-preview`);
     await page.goto("/organizations");
     await rowAction(tableRow(page, target.name), "Delete");
@@ -113,9 +130,11 @@ test.describe("contacts", () => {
       await expect(page.getByRole("columnheader").filter({ hasText: name })).toBeVisible();
     }
     await expect(page.getByText(`${contacts.length} contacts`)).toBeVisible();
-    expect(await firstColumn(page)).toEqual(contacts.map((c: any) => c.name).sort((a: string, b: string) => norm(a).localeCompare(norm(b))));
+    expect(await firstColumn(page)).toEqual(
+      contacts.map((c) => c.name).sort((a: string, b: string) => norm(a).localeCompare(norm(b))),
+    );
 
-    const leads = contacts.filter((c: any) => c.status === "lead");
+    const leads = contacts.filter((c) => c.status === "lead");
     await expect(page.getByRole("button", { name: `Lead ${leads.length}` })).toBeVisible();
     await page.getByRole("button", { name: `Lead ${leads.length}` }).click();
     await expect(page.getByText(`${leads.length} of ${contacts.length} contacts`)).toBeVisible();
@@ -123,13 +142,20 @@ test.describe("contacts", () => {
 
     const word = leads[0].name.split(" ")[0];
     await page.getByRole("searchbox", { name: "Search contacts", exact: true }).fill(word);
-    const both = leads.filter((c: any) => norm(`${c.name} ${c.organization_name ?? ""} ${c.job_title ?? ""} ${c.email ?? ""} ${c.phone ?? ""} lead`).includes(norm(word)));
+    const both = leads.filter((c) =>
+      norm(
+        `${c.name} ${c.organization_name ?? ""} ${c.job_title ?? ""} ${c.email ?? ""} ${c.phone ?? ""} lead`,
+      ).includes(norm(word)),
+    );
     await expect(page.getByText(`${both.length} of ${contacts.length} contacts`)).toBeVisible();
     await page.reload();
     await expect(page.getByText(`${both.length} of ${contacts.length} contacts`)).toBeVisible();
   });
 
-  test("create, edit and delete a contact, and a contact with no organization shows its gap", async ({ page, request }) => {
+  test("create, edit and delete a contact, and a contact with no organization shows its gap", async ({
+    page,
+    request,
+  }) => {
     const org = (await apiGet(request, "/organizations"))[0];
     await page.goto("/contacts");
     await page.getByRole("button", { name: "New contact" }).click();
@@ -164,31 +190,52 @@ test.describe("contacts", () => {
 
   test("the contact delete dialog counts deals and orphaned activities", async ({ page, request }) => {
     const contacts = await apiGet(request, "/contacts");
-    let target: any, preview: any;
+    let target: Contact | undefined;
+    let preview: DeletePreview | undefined;
     for (const c of contacts) {
       const p = await apiGet(request, `/contacts/${c.id}/delete-preview`);
-      if (p.deals > 0 && p.activities > 0) { target = c; preview = p; break; }
+      if (p.deals > 0 && p.activities > 0) {
+        target = c;
+        preview = p;
+        break;
+      }
     }
     await page.goto("/contacts");
     await rowAction(tableRow(page, target.name), "Delete");
-    await expect(dialog(page)).toContainText(`${preview.deals} deal${preview.deals === 1 ? "" : "s"} will be left with no main contact.`);
-    await expect(dialog(page)).toContainText(`${preview.activities} ${preview.activities === 1 ? "activity" : "activities"} will be deleted`);
+    await expect(dialog(page)).toContainText(
+      `${preview.deals} deal${preview.deals === 1 ? "" : "s"} will be left with no main contact.`,
+    );
+    await expect(dialog(page)).toContainText(
+      `${preview.activities} ${preview.activities === 1 ? "activity" : "activities"} will be deleted`,
+    );
   });
 });
 
 test.describe("deals", () => {
   test("columns, default sort and stage filter, money, and the Late badge", async ({ page, request }) => {
     const deals = await apiGet(request, "/deals");
-    const open = deals.filter((d: any) => !["won", "lost"].includes(d.stage));
+    const open = deals.filter((d) => !["won", "lost"].includes(d.stage));
     await page.goto("/");
     await openSection(page, "Deals");
-    for (const name of ["Name", "Organization", "Main contact", "Stage", "Value", "Probability", "Expected revenue", "Close date"]) {
+    for (const name of [
+      "Name",
+      "Organization",
+      "Main contact",
+      "Stage",
+      "Value",
+      "Probability",
+      "Expected revenue",
+      "Close date",
+    ]) {
       await expect(page.getByRole("columnheader").filter({ hasText: name })).toBeVisible();
     }
     await expect(page.getByRole("button", { name: "All open" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(`${open.length} of ${deals.length} deals`)).toBeVisible();
-    await expect(page.getByRole("columnheader").filter({ hasText: "Close date" })).toHaveAttribute("aria-sort", "ascending");
-    const soonest = [...open].sort((a: any, b: any) => a.close_date.localeCompare(b.close_date) || a.id - b.id)[0];
+    await expect(page.getByRole("columnheader").filter({ hasText: "Close date" })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+    const soonest = [...open].sort((a, b) => a.close_date.localeCompare(b.close_date) || a.id - b.id)[0];
     expect((await firstColumn(page))[0]).toBe(soonest.name);
 
     const row = tableRow(page, soonest.name);
@@ -196,14 +243,14 @@ test.describe("deals", () => {
     await expect(row).toContainText(`${soonest.probability}%`);
     await expect(row).toContainText(`$${soonest.expected_revenue.toLocaleString("en-US")}`);
 
-    const late = open.filter((d: any) => d.late);
+    const late = open.filter((d) => d.late);
     expect(late.length).toBeGreaterThanOrEqual(4);
     await expect(page.locator("tbody").getByText("Late", { exact: true })).toHaveCount(late.length);
 
     await page.getByRole("button", { name: "All", exact: true }).click();
     await expect(page.getByText(`${deals.length} deals`)).toBeVisible();
     await page.getByRole("button", { name: "Won", exact: true }).click();
-    const won = deals.filter((d: any) => d.stage === "won");
+    const won = deals.filter((d) => d.stage === "won");
     await expect(page.getByText(`${won.length} of ${deals.length} deals`)).toBeVisible();
     await expect(page.locator("tbody").getByText("Late", { exact: true })).toHaveCount(0);
     await page.reload();
@@ -214,9 +261,9 @@ test.describe("deals", () => {
   test("create a deal with the form's defaults, then edit and delete it", async ({ page, request }) => {
     const orgs = await apiGet(request, "/organizations");
     const contacts = await apiGet(request, "/contacts");
-    const org = orgs.find((o: any) => o.contact_count >= 2);
-    const atOrg = contacts.filter((c: any) => c.organization_id === org.id);
-    const stranger = contacts.find((c: any) => c.organization_id !== org.id && c.organization_id !== null);
+    const org = orgs.find((o) => o.contact_count >= 2);
+    const atOrg = contacts.filter((c) => c.organization_id === org.id);
+    const stranger = contacts.find((c) => c.organization_id !== org.id && c.organization_id !== null);
 
     await page.goto("/deals");
     await page.getByRole("button", { name: "New deal" }).click();
@@ -261,7 +308,7 @@ test.describe("deals", () => {
 
   test("a deal with no organization shows the gap, and saving it needs the gap filled", async ({ page, request }) => {
     const deals = await apiGet(request, "/deals");
-    const deal = deals.find((d: any) => d.organization_id && !["won", "lost"].includes(d.stage));
+    const deal = deals.find((d) => d.organization_id && !["won", "lost"].includes(d.stage));
     await apiSend(request, "delete", `/organizations/${deal.organization_id}`);
     await page.goto("/deals");
     const row = tableRow(page, deal.name);

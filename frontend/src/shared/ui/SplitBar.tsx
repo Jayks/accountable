@@ -10,7 +10,9 @@ export function SplitBar({ segments, height = 8, label }: { segments: Segment[];
       {total > 0 &&
         segments
           .filter((s) => s.value > 0)
-          .map((s, i) => <span key={i} title={s.label} style={{ width: `${(s.value / total) * 100}%`, background: s.color }} />)}
+          .map((s, i) => (
+            <span key={i} title={s.label} style={{ width: `${(s.value / total) * 100}%`, background: s.color }} />
+          ))}
     </div>
   );
 }

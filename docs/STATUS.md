@@ -13,6 +13,8 @@ You need two things first:
 - `npm run dev`: installs what's missing, starts the backend and frontend, and serves the app at http://localhost:5173
 - `npm test`: runs the frontend, backend and end-to-end tests against their own databases
 - `npm run seed`: resets the database to the sample data
+- `npm run check`: every check (formatting, lint, types, complexity, secrets) and all the tests, with at least 80% unit coverage; `npm run check:quick` leaves out the end-to-end tests
+- `npm run format`: fixes the formatting
 
 ## Done so far
 
@@ -136,6 +138,17 @@ Smaller points:
 8. Queries were cached for 30 seconds, so a screen opened within 30 seconds of its last load could show rows from before an `npm run seed` run in another terminal (R1.3). *Fixed:* `staleTime: 0` in `shared/api.ts`; a screen shows its cache at once and reloads as it opens. Covered by the full e2e run rather than a new test.
 9. R10.1: the win rate counted the 12 calendar-month buckets (about 11 months early in a month), not deals closed in the last 12 months. *Fixed:* `_closed_in_last_year` in `dashboard.py` counts a rolling year; the charts keep their calendar months; `test_dashboard.py`.
 10. The review said the Host-header check reduced `[::1]:8000` to `[`. *Not a bug:* the installed Starlette parses IPv6 hosts correctly, so `[::1]` already matched. `test_startup.py` now checks it.
+
+## Checks harness (2026-12-27, branch `harness`)
+
+`npm run check` runs Prettier, ESLint (TypeScript, React Hooks and accessibility rules, complexity at most 15) and tsc for the frontend, ruff format, ruff check (its defaults plus C901 at 15) and ty for the backend, gitleaks, and `npm test` with at least 80% unit coverage; `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. No rule is weakened, and the code has no lint or type suppressions: the seven old `eslint-disable` and two `noqa` comments are gone.
+
+- Coverage was 40% for the frontend: 26 new Vitest files test the screens through a fake backend (`src/test-utils.tsx`). Now about 99.8% frontend and 99% backend (Vitest 513, pytest 250, Playwright 73).
+- Fixes the checks led to: the dialog's focus return no longer reads a ref during render; the deal, activity and lost-reason forms mount when they open instead of resetting in effects; `DealForm`, `OrganizationPage`, `keyboard.ts` and `seed.build` are split into smaller functions (sample data byte-identical); a pipeline card opens its deal through its name link stretched over the card, not a click handler on a `div`; the backend's optional results and seed rows are typed; the e2e tests have no `any`.
+- TanStack Table is upgraded from v8 to v9 (`useTable` with only the sorting feature), because the React Hooks rules can't check v8's `useReactTable`.
+- Bug found by the new tests: sorting contacts by phone put the contacts with no phone first. *Fixed:* `ContactsPage.tsx`; `ContactsPage.test.tsx`.
+- Tool versions: ESLint 9, because `eslint-plugin-jsx-a11y` doesn't support 10 yet; typescript-eslint uses TypeScript 6.0 installed at the root, because it doesn't support TypeScript 7, while tsc for the frontend stays on 7.
+- `e2e/` is linted and formatted but not type-checked: it has no tsconfig, and under strict mode it has about 110 possibly-undefined errors.
 
 ## Deviations from the spec and plan
 

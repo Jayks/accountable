@@ -9,7 +9,14 @@ import { formatDate, money } from "../../shared/format";
 import { Button } from "../../shared/ui/Button";
 import { ErrorPanel } from "../../shared/ui/EmptyState";
 import { Panel } from "../../shared/ui/PageTitle";
-import { DetailPanel, DetailRow, Fact, RecordColumns, RecordHeader, recordStyles as styles } from "../../shared/ui/Record";
+import {
+  DetailPanel,
+  DetailRow,
+  Fact,
+  RecordColumns,
+  RecordHeader,
+  recordStyles as styles,
+} from "../../shared/ui/Record";
 import { Skeleton } from "../../shared/ui/Skeleton";
 import { ActivityForm } from "../activities/ActivityForm";
 import { Timeline } from "../activities/Timeline";
@@ -39,7 +46,10 @@ export function DealPage() {
     return (
       <div className="page">
         <Panel>
-          <ErrorPanel message={missing ? "That deal doesn't exist." : "This page couldn't load."} onRetry={missing ? undefined : () => deal.refetch()} />
+          <ErrorPanel
+            message={missing ? "That deal doesn't exist." : "This page couldn't load."}
+            onRetry={missing ? undefined : () => deal.refetch()}
+          />
         </Panel>
       </div>
     );
@@ -111,7 +121,13 @@ export function DealPage() {
         left={
           <DetailPanel title="Stage">
             <DetailRow label="Stage">
-              <select className={`select ${styles.stageSelect}`} aria-label="Stage" value={d.stage} disabled={move.isPending} onChange={(e) => changeStage(e.target.value as StageKey)}>
+              <select
+                className={`select ${styles.stageSelect}`}
+                aria-label="Stage"
+                value={d.stage}
+                disabled={move.isPending}
+                onChange={(e) => changeStage(e.target.value as StageKey)}
+              >
                 {STAGES.map((s) => (
                   <option key={s.key} value={s.key}>
                     {s.label}
@@ -119,7 +135,11 @@ export function DealPage() {
                 ))}
               </select>
             </DetailRow>
-            {d.stage === "lost" && <DetailRow label="Lost reason">{d.lost_reason ?? <span className="muted">No reason given</span>}</DetailRow>}
+            {d.stage === "lost" && (
+              <DetailRow label="Lost reason">
+                {d.lost_reason ?? <span className="muted">No reason given</span>}
+              </DetailRow>
+            )}
           </DetailPanel>
         }
         right={

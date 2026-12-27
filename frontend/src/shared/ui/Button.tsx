@@ -9,9 +9,21 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode;
 };
 
-export function Button({ variant = "secondary", size = "md", icon, className = "", children, type = "button", ...rest }: Props) {
+export function Button({
+  variant = "secondary",
+  size = "md",
+  icon,
+  className = "",
+  children,
+  type = "button",
+  ...rest
+}: Props) {
   return (
-    <button type={type} className={`${styles.button} ${styles[variant]} ${size === "sm" ? styles.sm : ""} ${className}`} {...rest}>
+    <button
+      type={type}
+      className={`${styles.button} ${styles[variant]} ${size === "sm" ? styles.sm : ""} ${className}`}
+      {...rest}
+    >
       {icon}
       {children}
     </button>
@@ -19,7 +31,11 @@ export function Button({ variant = "secondary", size = "md", icon, className = "
 }
 
 /** A round icon button with a tooltip. `label` is also its accessible name. */
-export function IconButton({ label, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode }) {
+export function IconButton({
+  label,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode }) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>

@@ -50,8 +50,14 @@ def preview_deal(conn: Connection, deal_id: int) -> dict:
 def delete_organization(conn: Connection, organization_id: int) -> None:
     get_or_404(conn, organizations, organization_id)
     now = clock.now()
-    conn.execute(update(contacts).where(contacts.c.organization_id == organization_id).values(organization_id=None, updated_at=now))
-    conn.execute(update(deals).where(deals.c.organization_id == organization_id).values(organization_id=None, updated_at=now))
+    conn.execute(
+        update(contacts)
+        .where(contacts.c.organization_id == organization_id)
+        .values(organization_id=None, updated_at=now)
+    )
+    conn.execute(
+        update(deals).where(deals.c.organization_id == organization_id).values(organization_id=None, updated_at=now)
+    )
     conn.execute(delete(organizations).where(organizations.c.id == organization_id))
 
 
@@ -59,7 +65,9 @@ def delete_contact(conn: Connection, contact_id: int) -> None:
     get_or_404(conn, contacts, contact_id)
     now = clock.now()
     conn.execute(delete(activities).where(activities.c.contact_id == contact_id, activities.c.deal_id.is_(None)))
-    conn.execute(update(activities).where(activities.c.contact_id == contact_id).values(contact_id=None, updated_at=now))
+    conn.execute(
+        update(activities).where(activities.c.contact_id == contact_id).values(contact_id=None, updated_at=now)
+    )
     conn.execute(update(deals).where(deals.c.contact_id == contact_id).values(contact_id=None, updated_at=now))
     conn.execute(delete(contacts).where(contacts.c.id == contact_id))
 

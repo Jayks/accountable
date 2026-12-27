@@ -4,7 +4,8 @@ import { plural } from "../../shared/format";
 
 type Input = { won_this_month: { value: number; last_month_value: number }; follow_ups: { overdue: boolean }[] };
 
-export const greeting = (now: Date) => (now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening");
+export const greeting = (now: Date) =>
+  now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening";
 
 /** The percentage change this month against last, or null when last month had no wins (R10.0). */
 export function monthChange(current: number, previous: number): number | null {

@@ -32,10 +32,20 @@ type DropData = { type: "card" | "container"; stage: StageKey; dealId?: number }
  * no pointer, so the centre of the lifted card stands in for it.
  */
 const collide: CollisionDetection = ({ droppableContainers, droppableRects, pointerCoordinates, collisionRect }) => {
-  const p = pointerCoordinates ?? { x: collisionRect.left + collisionRect.width / 2, y: collisionRect.top + collisionRect.height / 2 };
+  const p = pointerCoordinates ?? {
+    x: collisionRect.left + collisionRect.width / 2,
+    y: collisionRect.top + collisionRect.height / 2,
+  };
   const zone = droppableContainers.find((c) => {
     const r = droppableRects.get(c.id);
-    return (c.data.current as DropData | undefined)?.type === "container" && r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+    return (
+      (c.data.current as DropData | undefined)?.type === "container" &&
+      r &&
+      p.x >= r.left &&
+      p.x <= r.right &&
+      p.y >= r.top &&
+      p.y <= r.bottom
+    );
   });
   if (!zone) return [];
   const stage = (zone.data.current as DropData).stage;
@@ -118,9 +128,12 @@ export function PipelineBoard({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: 
     return d.type === "card" ? `${stageLabel(d.stage)}, next to ${nameOf(over.id)}` : stageLabel(d.stage);
   };
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
-    onDragOver: ({ active, over }) => (over ? `${nameOf(active.id)} is over ${place(over)}.` : `${nameOf(active.id)} is not over a column.`),
-    onDragEnd: ({ active, over }) => (over ? `Dropped ${nameOf(active.id)} in ${place(over)}.` : `${nameOf(active.id)} was put back.`),
+    onDragStart: ({ active }) =>
+      `Picked up ${nameOf(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
+    onDragOver: ({ active, over }) =>
+      over ? `${nameOf(active.id)} is over ${place(over)}.` : `${nameOf(active.id)} is not over a column.`,
+    onDragEnd: ({ active, over }) =>
+      over ? `Dropped ${nameOf(active.id)} in ${place(over)}.` : `${nameOf(active.id)} was put back.`,
     onDragCancel: ({ active }) => `Moving ${nameOf(active.id)} was cancelled. It is back where it was.`,
   };
 
@@ -132,7 +145,10 @@ export function PipelineBoard({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: 
         collisionDetection={collide}
         accessibility={{
           announcements,
-          screenReaderInstructions: { draggable: "To move a deal, press Space or Enter, then the arrow keys, then Space or Enter again to drop it. Escape cancels." },
+          screenReaderInstructions: {
+            draggable:
+              "To move a deal, press Space or Enter, then the arrow keys, then Space or Enter again to drop it. Escape cancels.",
+          },
         }}
         onDragStart={(e) => {
           setActiveId(dealIdOf(e.active.id));
@@ -171,7 +187,13 @@ export function PipelineBoard({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: 
         open={lostPending !== null}
         onCancel={() => setLostPending(null)}
         onConfirm={(reason) => {
-          if (lostPending) move.mutate({ id: lostPending.id, stage: "lost", index: lostPending.index, lost_reason: reason || undefined });
+          if (lostPending)
+            move.mutate({
+              id: lostPending.id,
+              stage: "lost",
+              index: lostPending.index,
+              lost_reason: reason || undefined,
+            });
           setLostPending(null);
         }}
       />

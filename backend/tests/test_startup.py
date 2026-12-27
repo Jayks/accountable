@@ -1,10 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, inspect, select
+from sqlalchemy import inspect
 
 from backend.app.core.db import make_engine
 from backend.app.crm import seed
-from backend.app.crm.tables import organizations
 from backend.app.main import create_app
 
 
@@ -29,8 +28,9 @@ def test_data_survives_a_second_app_instance(db_file):
 
 
 def test_foreign_keys_are_on(db_file):
-    with TestClient(create_app()) as c:
-        engine = c.app.state.engine
+    app = create_app()
+    with TestClient(app):
+        engine = app.state.engine
         with engine.begin() as conn:
             assert conn.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
 
@@ -40,7 +40,14 @@ def test_error_rolls_the_transaction_back(client, make):
     # a deal pointing at a missing contact is rejected and leaves nothing behind
     r = client.post(
         "/api/deals",
-        json={"name": "X", "organization_id": org["id"], "contact_id": 999, "stage": "new", "value": 1, "close_date": "2027-01-01"},
+        json={
+            "name": "X",
+            "organization_id": org["id"],
+            "contact_id": 999,
+            "stage": "new",
+            "value": 1,
+            "close_date": "2027-01-01",
+        },
     )
     assert r.status_code == 422
     assert client.get("/api/deals").json() == []
@@ -75,9 +82,8 @@ def test_a_failed_first_seed_leaves_no_file_behind(new_db_path, monkeypatch):
         raise RuntimeError("seed failed")
 
     monkeypatch.setattr(seed, "load", broken)
-    with pytest.raises(RuntimeError):
-        with TestClient(create_app()):
-            pass
+    with pytest.raises(RuntimeError), TestClient(create_app()):
+        pass
     assert not new_db_path.exists()
     monkeypatch.undo()
     monkeypatch.setenv("ACCOUNTABLE_DB", str(new_db_path))

@@ -1,10 +1,9 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
-import type { ColumnDef } from "@tanstack/react-table";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 
-import { DataTable } from "./DataTable";
+import { DataTable, type TableColumn } from "./DataTable";
 
 type Row = { id: number; name: string; city: string };
 const ROWS: Row[] = [
@@ -12,7 +11,7 @@ const ROWS: Row[] = [
   { id: 2, name: "alpha", city: "Lima" },
   { id: 3, name: "Charlie", city: "Oslo" },
 ];
-const columns: ColumnDef<Row>[] = [
+const columns: TableColumn<Row>[] = [
   { id: "name", header: "Name", accessorFn: (r) => r.name.toLowerCase(), cell: ({ row }) => row.original.name },
   { id: "city", header: "City", accessorFn: (r) => r.city.toLowerCase(), cell: ({ row }) => row.original.city },
 ];
@@ -20,31 +19,35 @@ const columns: ColumnDef<Row>[] = [
 function setup(rows: Row[] = ROWS, extra: Partial<React.ComponentProps<typeof DataTable<Row>>> = {}, url = "/") {
   return render(
     <Tooltip.Provider>
-    <MemoryRouter initialEntries={[url]}>
-      <DataTable<Row>
-        rows={rows}
-        isLoading={false}
-        isError={false}
-        onRetry={() => {}}
-        columns={columns}
-        noun="thing"
-        getId={(r) => r.id}
-        searchText={(r) => `${r.name} ${r.city}`}
-        defaultSort={{ id: "name" }}
-        openPath={(r) => `/things/${r.id}`}
-        onEdit={() => {}}
-        onDelete={() => {}}
-        onNew={() => {}}
-        newLabel="New thing"
-        emptyMessage="No things yet."
-        {...extra}
-      />
-    </MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>
+        <DataTable<Row>
+          rows={rows}
+          isLoading={false}
+          isError={false}
+          onRetry={() => {}}
+          columns={columns}
+          noun="thing"
+          getId={(r) => r.id}
+          searchText={(r) => `${r.name} ${r.city}`}
+          defaultSort={{ id: "name" }}
+          openPath={(r) => `/things/${r.id}`}
+          onEdit={() => {}}
+          onDelete={() => {}}
+          onNew={() => {}}
+          newLabel="New thing"
+          emptyMessage="No things yet."
+          {...extra}
+        />
+      </MemoryRouter>
     </Tooltip.Provider>,
   );
 }
 
-const names = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0].textContent);
+const names = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((r) => within(r).getAllByRole("cell")[0].textContent);
 
 test("search filters case-insensitively", async () => {
   setup();
@@ -75,7 +78,11 @@ test("the sort comes from the URL", () => {
 });
 
 test("the count reads '8 of 42 contacts' while filtered", async () => {
-  const many = Array.from({ length: 42 }, (_, i) => ({ id: i + 1, name: i < 8 ? `Match ${i}` : `Other ${i}`, city: "X" }));
+  const many = Array.from({ length: 42 }, (_, i) => ({
+    id: i + 1,
+    name: i < 8 ? `Match ${i}` : `Other ${i}`,
+    city: "X",
+  }));
   setup(many, { noun: "contact" });
   expect(screen.getByText("42 contacts")).toBeInTheDocument();
   await userEvent.type(screen.getByRole("searchbox"), "match");

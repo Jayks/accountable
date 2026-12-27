@@ -31,7 +31,10 @@ export function columnsOf(deals: Deal[], today: string): Columns {
 }
 
 export function totalsOf(cards: Deal[]): Totals {
-  return cards.reduce((t, d) => ({ count: t.count + 1, value: t.value + d.value, expected: t.expected + d.expected_revenue }), { count: 0, value: 0, expected: 0 });
+  return cards.reduce(
+    (t, d) => ({ count: t.count + 1, value: t.value + d.value, expected: t.expected + d.expected_revenue }),
+    { count: 0, value: 0, expected: 0 },
+  );
 }
 
 export function openTotals(columns: Columns): Totals {
@@ -49,7 +52,14 @@ export function barShare(value: number, columns: Columns): number {
  * Returns new deal objects only for what changed. A stage change sets the usual probability, and
  * Won or Lost sets today as the close date; the reason is kept for Lost only.
  */
-export function moveCard(deals: Deal[], id: number, stage: StageKey, index: number, today: string, lostReason?: string | null): Deal[] {
+export function moveCard(
+  deals: Deal[],
+  id: number,
+  stage: StageKey,
+  index: number,
+  today: string,
+  lostReason?: string | null,
+): Deal[] {
   const card = deals.find((d) => d.id === id);
   if (!card) return deals;
   const changed = card.stage !== stage;
@@ -79,7 +89,9 @@ export function moveCard(deals: Deal[], id: number, stage: StageKey, index: numb
       .sort(byPosition)
       .forEach((d, i) => positions.set(d.id, i));
   }
-  const next = [...others, moved].map((d) => (positions.has(d.id) && positions.get(d.id) !== d.position ? { ...d, position: positions.get(d.id)! } : d));
+  const next = [...others, moved].map((d) =>
+    positions.has(d.id) && positions.get(d.id) !== d.position ? { ...d, position: positions.get(d.id)! } : d,
+  );
   return next;
 }
 
@@ -93,8 +105,13 @@ export function rollbackMove(deals: Deal[], before: Deal[], id: number, today: s
   const original = before.find((d) => d.id === id);
   if (!original || !deals.some((d) => d.id === id)) return deals;
   const oldShown = before.filter((d) => d.stage === original.stage && isShown(d, today)).sort(byPosition);
-  const index = Math.max(0, oldShown.findIndex((d) => d.id === id));
-  return moveCard(deals, id, original.stage, index, today).map((d) => (d.id === id ? { ...original, position: d.position } : d));
+  const index = Math.max(
+    0,
+    oldShown.findIndex((d) => d.id === id),
+  );
+  return moveCard(deals, id, original.stage, index, today).map((d) =>
+    d.id === id ? { ...original, position: d.position } : d,
+  );
 }
 
 /**

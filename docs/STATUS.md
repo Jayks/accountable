@@ -16,7 +16,7 @@ You need two things first:
 
 ## Done so far
 
-- Spec, mockups and plan (`docs/spec.md`, `docs/plan.md`).
+- Spec, mockups and plan (`docs/spec.md`, `docs/changes/mvp/plan.md`).
 - Phase 0: scaffold and test harness. `npm run dev` serves a placeholder page, `npm test` runs three suites and fails if any one fails. Checked by hand: a failing test gives a non-zero exit, and a missing `uv` stops `npm run dev` with a plain message. Not checked on Windows (no machine available); scripts avoid shell-specific syntax.
 - Phases 1 to 3: the whole backend. Data model, CRUD, pipeline moves and positions, delete previews, timelines, search, dashboard figures, and sample data (`npm run seed`, and on first start when there's no database file). Covered by pytest.
 - Phase 4: frontend foundation. Tokens, fonts, the shell (top bar, five tabs, routes, not-found), the API wrapper, formatting, validators, stage constants and the UI kit. Badge tints are 9% (the spec said 18%): that is as strong as the darker text shades can sit on and still reach 4.5:1, which `contrast.test.ts` checks.

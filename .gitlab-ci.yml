@@ -1,0 +1,26 @@
+# Runs on every push to any branch of the epam GitLab project. Adds no secrets.
+check:
+  image: node:24-bookworm # Node 24 comes from the image
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH
+  variables:
+    GIT_DEPTH: "0" # gitleaks scans every commit
+    GITLEAKS_VERSION: "8.30.1"
+  script:
+    # Secrets first, so a leaked secret fails the run straight away.
+    - curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz -C /usr/local/bin gitleaks
+    - gitleaks git --no-banner --redact -c .gitleaks.toml
+    - gitleaks dir --no-banner --redact -c .gitleaks.toml .
+    # The latest uv, from Astral's installer.
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+    # The image has no browser, so install Google Chrome for the end-to-end tests (channel "chrome").
+    - curl -sSfLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+    - apt-get update && apt-get install -y /tmp/chrome.deb
+    - npm run check
+  artifacts:
+    when: on_failure
+    name: playwright-report
+    paths:
+      - playwright-report/
+    expire_in: 1 week

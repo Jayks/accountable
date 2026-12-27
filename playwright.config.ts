@@ -11,7 +11,8 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   outputDir: "test-results/e2e",
-  reporter: [["list"]],
+  // In CI also write the HTML report to playwright-report/, which the CI job uploads when it fails.
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL: `http://localhost:${WEB_PORT}`, channel: "chrome", viewport: { width: 1280, height: 900 } },
   webServer: [
     {
